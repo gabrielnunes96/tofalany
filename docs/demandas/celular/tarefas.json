@@ -108,7 +108,8 @@
       "validacao": "vitest da ponte e do gerador de CSP; build do APK de depuração.",
       "estado": "a_fazer",
       "wi": null,
-      "commit": null
+      "commit": null,
+      "protegida": true
     },
     {
       "id": "T7",
@@ -126,7 +127,8 @@
       "validacao": "testes JUnit/Robolectric; validação manual.",
       "estado": "a_fazer",
       "wi": null,
-      "commit": null
+      "commit": null,
+      "protegida": true
     },
     {
       "id": "T8",
@@ -144,7 +146,8 @@
       "validacao": "testes JUnit com APKs de teste; validação manual.",
       "estado": "a_fazer",
       "wi": null,
-      "commit": null
+      "commit": null,
+      "protegida": true
     },
     {
       "id": "T9",
@@ -162,7 +165,8 @@
       "validacao": "vitest server; revisão do workflow.",
       "estado": "a_fazer",
       "wi": null,
-      "commit": null
+      "commit": null,
+      "protegida": true
     },
     {
       "id": "T10",
@@ -179,7 +183,8 @@
       "validacao": "npm run build && npm test && npm run lint && npm run test:e2e; build do APK.",
       "estado": "a_fazer",
       "wi": null,
-      "commit": null
+      "commit": null,
+      "protegida": true
     },
     {
       "id": "T11",
@@ -203,7 +208,9 @@
       "validacao": "Manual.",
       "estado": "a_fazer",
       "wi": null,
-      "commit": null
+      "commit": null,
+      "protegida": true
     }
-  ]
+  ],
+  "suspensa": "2026-11-26: demanda suspensa pelo usuário até segunda ordem; T6 a T11 protegidas"
 }
