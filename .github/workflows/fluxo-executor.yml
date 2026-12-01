@@ -1,0 +1,19 @@
+name: fluxo-executor
+on:
+  issues:
+    types: [labeled]
+permissions: {}
+jobs:
+  avisar:
+    if: github.event.label.name == 'executar'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar o fluxo-executor
+        env:
+          URL: ${{ secrets.ORCA_FLUXO_EXECUTOR_WEBHOOK }}
+          PAYLOAD: >-
+            {"repo":"${{ github.repository }}","issue":${{ github.event.issue.number }},
+            "issue_url":"${{ github.event.issue.html_url }}","label":"${{ github.event.label.name }}",
+            "sender":"${{ github.event.sender.login }}"}
+        run: |
+          curl -fsS -X POST -H 'Content-Type: application/json' --data "$PAYLOAD" "$URL"
