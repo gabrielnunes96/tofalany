@@ -15,5 +15,6 @@ jobs:
             {"repo":"${{ github.repository }}","issue":${{ github.event.issue.number }},
             "issue_url":"${{ github.event.issue.html_url }}","label":"${{ github.event.label.name }}",
             "sender":"${{ github.event.sender.login }}"}
-        run: curl -fsS -X POST -H 'Content-Type: application/json' --data "$PAYLOAD" "$URL"
+        run: |
+          curl -fsS -X POST -H 'Content-Type: application/json' --data "$PAYLOAD" "$URL"
 
