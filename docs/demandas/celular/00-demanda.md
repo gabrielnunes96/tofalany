@@ -1,6 +1,6 @@
 # Demanda: celular
 
-> **SUSPENSA em 26/11/2026** por decisão do usuário, até segunda ordem. T1 a T5 estão feitas; T6 a T11 ficam protegidas em `tarefas.json`. Para retomar, tire `protegida` das tarefas e o campo `suspensa`.
+> **CANCELADA em 01/12/2026** por decisão do usuário (estava suspensa desde 26/11/2026). T1 a T5 estão feitas; T6 a T11 ficam com estado `cancelado` em `tarefas.json`.
 
 Item 40 do backlog (docs/demandas/to-falando-v2/00-backlog.md), texto original:
 

@@ -106,10 +106,9 @@
         "CA-10"
       ],
       "validacao": "vitest da ponte e do gerador de CSP; build do APK de depuração.",
-      "estado": "a_fazer",
+      "estado": "cancelado",
       "wi": null,
-      "commit": null,
-      "protegida": true
+      "commit": null
     },
     {
       "id": "T7",
@@ -125,10 +124,9 @@
         "CA-6"
       ],
       "validacao": "testes JUnit/Robolectric; validação manual.",
-      "estado": "a_fazer",
+      "estado": "cancelado",
       "wi": null,
-      "commit": null,
-      "protegida": true
+      "commit": null
     },
     {
       "id": "T8",
@@ -144,10 +142,9 @@
         "CA-11"
       ],
       "validacao": "testes JUnit com APKs de teste; validação manual.",
-      "estado": "a_fazer",
+      "estado": "cancelado",
       "wi": null,
-      "commit": null,
-      "protegida": true
+      "commit": null
     },
     {
       "id": "T9",
@@ -163,10 +160,9 @@
         "CA-11"
       ],
       "validacao": "vitest server; revisão do workflow.",
-      "estado": "a_fazer",
+      "estado": "cancelado",
       "wi": null,
-      "commit": null,
-      "protegida": true
+      "commit": null
     },
     {
       "id": "T10",
@@ -181,10 +177,9 @@
         "CA-10"
       ],
       "validacao": "npm run build && npm test && npm run lint && npm run test:e2e; build do APK.",
-      "estado": "a_fazer",
+      "estado": "cancelado",
       "wi": null,
-      "commit": null,
-      "protegida": true
+      "commit": null
     },
     {
       "id": "T11",
@@ -206,11 +201,10 @@
         "CA-13"
       ],
       "validacao": "Manual.",
-      "estado": "a_fazer",
+      "estado": "cancelado",
       "wi": null,
-      "commit": null,
-      "protegida": true
+      "commit": null
     }
   ],
-  "suspensa": "2026-11-26: demanda suspensa pelo usuário até segunda ordem; T6 a T11 protegidas"
+  "cancelada": "2026-12-01: demanda cancelada pelo usuário; T1 a T5 feitas, T6 a T11 canceladas"
 }
