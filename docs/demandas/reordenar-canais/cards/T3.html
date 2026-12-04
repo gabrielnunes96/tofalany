@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda reordenar-canais (CA-1, CA-4, CA-7): arrastar canais na barra.</p>
+<h3>Padrão</h3>
+<p>Arrastar com tipo de dado próprio e marca antes/depois, como as pastas de servidores (ColunaServidores).</p>
+
+<h3>Implementação (04/12/2026, commit 4021979)</h3>
+<ul>
+  <li><b>Barra:</b> prop <code>aoMoverCanal</code> (só com Gerenciar canais e o recurso do servidor); <code>application/x-tofalany-canal-texto|voz</code>; só solta no mesmo tipo.</li>
+  <li><b>Arrastar pessoas:</b> intacto — o arrasto que começa numa pessoa (arrastável ou não) nunca arrasta a sala.</li>
+  <li><b>Tela:</b> <code>moverCanal</code> via <code>canal:mover</code>, aplica o ack; erro aparece acima da lista do tipo.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>reordenar.test.tsx</code> (7 casos) e <code>mover.test.tsx</code>. Suíte: 1113+ testes passando.</p>
+
+<h3>Validação (local, 04/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>e2e canais.spec — dono arrasta AFK para o fim; ana vê em até 2 s; ana não arrasta</td><td>ok</td><td>3/3 passando</td></tr>
+</table>

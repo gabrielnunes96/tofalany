@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda reordenar-canais (CA-2, CA-9): ordem nova ao vivo no app e texto da auditoria.</p>
+<h3>Padrão</h3>
+<p>Ação da loja zustand e ouvinte em servicos/tempo-real.ts, como <code>canal:renomeado</code>.</p>
+
+<h3>Implementação (04/12/2026, commit 921acfa)</h3>
+<ul>
+  <li><b>Loja:</b> <code>aplicarOrdemCanais(tipo, canais)</code> troca a lista do tipo de uma vez e mantém o canal aberto.</li>
+  <li><b>Eventos:</b> <code>aoCanaisReordenados</code> (obrigatório) ligado à loja em TelaPrincipal.</li>
+  <li><b>Auditoria:</b> "moveu o canal "AFK" (da posição 2 para a 3)"; registro sem posições cai no texto genérico.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>loja.test.ts</code>, <code>tempo-real.test.ts</code>, <code>auditoria-texto.test.ts</code>. Suíte: 1108 testes passando.</p>
+
+<h3>Validação (local, 04/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / npm test / lint</td><td>ok</td><td>verdes</td></tr>
+</table>

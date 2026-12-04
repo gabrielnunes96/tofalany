@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda reordenar-canais (CA-1, CA-2, CA-4 a CA-9): mover salas de voz e canais de texto, ordem igual para todos.</p>
+<h3>Padrão</h3>
+<p>Evento Socket.IO com ack no padrão de <code>canal:remover</code> (server/src/realtime/canais.ts).</p>
+
+<h3>Implementação (04/12/2026, commit ad46eea)</h3>
+<ul>
+  <li><b>Contrato:</b> <code>canal:mover</code> { id, posicao } → ack CanalDto[] do tipo; aviso <code>canal:reordenados</code> { tipo, canais } à sala do servidor; <code>recursos.reordenarCanais</code>.</li>
+  <li><b>Regras:</b> só com Gerenciar canais (403); canal de outro servidor 404; posição inválida 400; além do fim vai para o fim; renumera 1..n.</li>
+  <li><b>Auditoria:</b> <code>canal_movido</code> { tipoCanal, posicaoAnterior, posicaoNova } (posição na lista), só quando muda.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>server/test/canais.test.ts</code> (reordenar-canais), <code>comunidades.test.ts</code> (outro servidor), <code>fixadas.test.ts</code> (recursos). Suíte: 1106 testes passando.</p>
+
+<h3>Validação (local, 04/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / npm test / lint</td><td>ok</td><td>verdes</td></tr>
+</table>

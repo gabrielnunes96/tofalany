@@ -1,5 +1,5 @@
 import { Icone } from './Icone';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { ContextoPerfil } from './ContextoPerfil';
 import type { AmizadeDto, AtividadeDto, CanalDto, DmDto, TipoCanal, TransmissaoDto, UsuarioDto, VozEstadoDto, StatusVisivel } from '@tofalando/shared';
 import { Avatar } from './Avatar';
@@ -404,6 +404,50 @@ export function BarraLateral({
   const [alvoCanal, setAlvoCanal] = useState<{ id: number; onde: 'antes' | 'depois' } | null>(null);
   const [erroMover, setErroMover] = useState<{ tipo: TipoCanal; texto: string } | null>(null);
   const inicioArrasto = useRef<Element | null>(null);
+  // reordenar-canais (RF-2): menu do canal (clique direito, tecla de menu ou Shift+F10) com "Mover para cima/baixo".
+  const [menuCanal, setMenuCanal] = useState<{ id: number; x: number; y: number } | null>(null);
+  const caixaMenuCanal = useRef<HTMLDivElement>(null);
+  const origemMenuCanal = useRef<HTMLElement | null>(null);
+  const fecharMenuCanal = (devolverFoco: boolean) => {
+    setMenuCanal(null);
+    if (devolverFoco && origemMenuCanal.current?.isConnected) origemMenuCanal.current.focus();
+  };
+  useEffect(() => {
+    if (!menuCanal) return;
+    const fora = (e: MouseEvent) => {
+      if (!caixaMenuCanal.current?.contains(e.target as Node)) setMenuCanal(null);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuCanal(null);
+      if (origemMenuCanal.current?.isConnected) origemMenuCanal.current.focus();
+    };
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', fora);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuCanal]);
+  const abrirMenuCanal = (c: CanalDto, lista: CanalDto[]) => (e: React.MouseEvent<HTMLElement>) => {
+    // O menu da pessoa (dentro da sala) já tratou o clique; canal sozinho no tipo não tem para onde ir.
+    if (!aoMoverCanal || e.defaultPrevented || lista.length < 2) return;
+    // Clique direito no campo de renomear: fica o menu do sistema (copiar, colar).
+    if (e.target instanceof Element && e.target.closest('form, input, textarea')) return;
+    e.preventDefault();
+    origemMenuCanal.current = e.target instanceof HTMLElement ? e.target : null;
+    const r = e.currentTarget.getBoundingClientRect();
+    // Dentro da janela, mesmo no último canal ou com a barra estreita (menu de 280 px, dois itens).
+    setMenuCanal({ id: c.id, x: Math.max(0, Math.min(r.left + 16, window.innerWidth - 288)), y: Math.max(0, Math.min(r.bottom, window.innerHeight - 110)) });
+  };
+  const canalMenu = menuCanal ? canais.find((c) => c.id === menuCanal.id) : undefined;
+  const listaMenu = canalMenu ? canais.filter((c) => c.tipo === canalMenu.tipo) : [];
+  const posicaoMenu = canalMenu ? listaMenu.findIndex((c) => c.id === canalMenu.id) + 1 : 0;
+  const moverPeloMenu = (posicao: number) => {
+    if (!canalMenu) return;
+    fecharMenuCanal(true);
+    void moverCanal(canalMenu.tipo, canalMenu.id, posicao);
+  };
   async function moverCanal(tipo: TipoCanal, id: number, posicao: number) {
     const falha = await aoMoverCanal?.(id, posicao);
     setErroMover(falha ? { tipo, texto: falha } : null);
@@ -538,6 +582,7 @@ export function BarraLateral({
                     aria-label={`${tipo === 'texto' ? 'Canal de texto' : 'Sala de voz'} ${c.nome}`}
                     className={alvoCanal?.id === c.id ? `solta-${alvoCanal.onde}` : undefined}
                     {...arrastavelCanal(c, lista)}
+                    onContextMenu={aoMoverCanal ? abrirMenuCanal(c, lista) : undefined}
                   >
                     {tipo === 'texto' ? (
                       <button
@@ -593,6 +638,30 @@ export function BarraLateral({
           aoRemoverAmizade={aoRemoverAmizade}
           aoMenuPessoa={aoMenuPessoa}
         />
+      )}
+      {menuCanal && canalMenu && (
+        <div
+          ref={caixaMenuCanal}
+          className="menu-adicionar menu-canal"
+          role="menu"
+          aria-label={`Opções de ${canalMenu.nome}`}
+          style={{ left: menuCanal.x, top: menuCanal.y }}
+          // Tab para fora do menu fecha (o foco já foi para outro lugar).
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenuCanal(null);
+          }}
+        >
+          {posicaoMenu > 1 && (
+            <button type="button" role="menuitem" autoFocus onClick={() => moverPeloMenu(posicaoMenu - 1)}>
+              Mover para cima
+            </button>
+          )}
+          {posicaoMenu < listaMenu.length && (
+            <button type="button" role="menuitem" autoFocus={posicaoMenu === 1} onClick={() => moverPeloMenu(posicaoMenu + 1)}>
+              Mover para baixo
+            </button>
+          )}
+        </div>
       )}
     </nav>
   );

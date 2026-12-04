@@ -58,9 +58,9 @@
         "CA-7"
       ],
       "validacao": "vitest client: arrastar AFK para depois da Sala 2 chama aoMoverCanal(idAfk, 3); sem aoMoverCanal os canais não são arrastáveis; arrastar pessoa para outra sala chama aoMover da pessoa e não aoMoverCanal (mover.test.tsx); e2e canais.spec: dono arrasta e a ana vê a ordem nova sem recarregar.",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "4021979"
     },
     {
       "id": "T4",
@@ -76,7 +76,7 @@
         "CA-4"
       ],
       "validacao": "vitest client: menu do canal do meio tem as duas opções e chama aoMoverCanal(id, 1); primeiro sem 'para cima', último sem 'para baixo'; sem permissão, sem menu; e2e canais.spec: Mover para cima pelo menu.",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     }

@@ -125,7 +125,7 @@ test('celular T5: na janela estreita, canais e membros viram gavetas; escolher u
 });
 
 
-test('reordenar-canais CA-1, CA-2, CA-4: o dono arrasta a AFK para o fim; a ana vê na hora e não consegue arrastar', async () => {
+test('reordenar-canais CA-1, CA-2, CA-3, CA-4: o dono arrasta a AFK para o fim e sobe pelo menu; a ana vê na hora e não consegue mover', async () => {
   const dono = await entrar('dono', true);
   await servidor.inject({ method: 'POST', url: '/api/auth/cadastro', payload: { convite: CONVITE, usuario: 'ana', senha: 'Senha-forte-1' } });
   const ana = await entrar('ana', false);
@@ -147,6 +147,16 @@ test('reordenar-canais CA-1, CA-2, CA-4: o dono arrasta a AFK para o fim; a ana 
   await d.getByRole('listitem', { name: 'Sala de voz AFK' }).dragTo(sala2, { targetPosition: { x: caixa.width / 2, y: caixa.height - 3 } });
   await expect.poll(() => ordem(d)).toEqual(['Sala 1', 'Sala 2', 'AFK']);
   await expect.poll(() => ordem(ana.janela), { timeout: 2000 }).toEqual(['Sala 1', 'Sala 2', 'AFK']);
+
+  // CA-3: pelo menu do canal (clique direito); o último não tem "Mover para baixo".
+  await d.getByRole('button', { name: 'Entrar no canal de voz AFK' }).click({ button: 'right' });
+  const menu = d.getByRole('menu', { name: 'Opções de AFK' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Mover para cima']);
+  await menu.getByRole('menuitem', { name: 'Mover para cima' }).click();
+  await expect.poll(() => ordem(ana.janela), { timeout: 2000 }).toEqual(['Sala 1', 'AFK', 'Sala 2']);
+  // CA-4: a ana não tem o menu.
+  await ana.janela.getByRole('button', { name: 'Entrar no canal de voz AFK' }).click({ button: 'right' });
+  await expect(ana.janela.getByRole('menu', { name: 'Opções de AFK' })).toHaveCount(0);
 
   await dono.app.close();
   await ana.app.close();
