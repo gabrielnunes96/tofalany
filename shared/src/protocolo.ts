@@ -92,7 +92,7 @@ export const PERMISSOES: { id: Permissao; nome: string; descricao: string; basic
   { id: 'transmitir_tela', nome: 'Transmitir a tela', descricao: 'transmitir a tela em 720p30', basica: true },
   { id: 'tocar_sons', nome: 'Soundboard', descricao: 'tocar os sons do soundboard', basica: true },
   { id: 'usar_toouvini', nome: 'ToOuvini', descricao: 'pedir música ao bot (/play, /next…)', basica: true },
-  { id: 'gerenciar_canais', nome: 'Gerenciar canais', descricao: 'remover canais de texto e de voz' },
+  { id: 'gerenciar_canais', nome: 'Gerenciar canais', descricao: 'remover e reordenar canais de texto e de voz' },
   { id: 'apagar_mensagens', nome: 'Apagar mensagens', descricao: 'apagar mensagens dos outros nos canais' },
   { id: 'gerenciar_convite', nome: 'Gerenciar convite', descricao: 'ver e trocar o código de convite' },
   { id: 'gerenciar_sons', nome: 'Gerenciar sons', descricao: 'cadastrar, trocar e remover sons do soundboard' },
@@ -802,7 +802,7 @@ export interface OlaPayload {
   /** audios-na-loja: áudios da conta para o "Meus sons" (administrador da instalação: todos). */
   audiosLoja?: AudioLojaDto[];
   /** O que este servidor oferece além do básico (servidor antigo não manda; sem ele, o app esconde o recurso). */
-  recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean };
+  recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean; reordenarCanais?: boolean };
 }
 
 /** Eventos servidor → cliente. */
@@ -826,6 +826,8 @@ export interface EventosServidor {
   'canal:criado': (canal: CanalDto) => void;
   'canal:renomeado': (canal: CanalDto) => void;
   'canal:removido': (payload: { id: number }) => void;
+  /** reordenar-canais: a lista inteira do tipo, já com as posições 1..n. */
+  'canal:reordenados': (payload: { tipo: TipoCanal; canais: CanalDto[] }) => void;
   'mensagem:nova': (mensagem: MensagemDto) => void;
   'mensagem:editada': (mensagem: MensagemDto) => void;
   'mensagem:apagada': (payload: { id: number; canalId: number | null; dmId: number | null }) => void;
@@ -884,6 +886,8 @@ export interface EventosCliente {
   'canal:renomear': (dados: { id: number; nome: string }, ack: Ack<CanalDto>) => void;
   /** RN-7, RN-8: só administrador remove; apaga o histórico do canal. */
   'canal:remover': (dados: { id: number }, ack: Ack) => void;
+  /** reordenar-canais (RN-1, RN-3): leva o canal para a posição (1 = primeiro) da lista do seu tipo; só com Gerenciar canais. */
+  'canal:mover': (dados: { id: number; posicao: number }, ack: Ack<CanalDto[]>) => void;
   /** RF-8: enviar mensagem num canal de texto (DMs na T12). */
   /** Anexos já enviados por POST /api/anexos (até 10). */
   /** Resposta: `respostaA` é a original (mesmo canal ou DM); `avisar` (padrão true) avisa o autor dela como numa menção. */

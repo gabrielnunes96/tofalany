@@ -9,7 +9,7 @@ import { exigirSessao } from '../auth/sessao-http.js';
 import { buscarNa, buscarPorLogin, cadastrarUsuario, conferirConvite, paraDto } from '../dominio/usuarios.js';
 import { salaComunidade } from '../realtime/salas.js';
 import { criarSessao, revogarSessao, revogarSessoesDoUsuario } from '../dominio/sessoes.js';
-import { contarNaoLidas } from '../dominio/leituras.js';
+import { naoLidasDaComunidade } from '../dominio/leituras.js';
 import { usarRedefinicao } from '../dominio/redefinicoes.js';
 import { hashToken } from '../auth/tokens.js';
 import type { TempoReal } from '../realtime/tempo-real.js';
@@ -120,7 +120,7 @@ export function registrarRotasAuth(app: FastifyInstance, banco: Banco, config: C
 
   // Backlog v2: o app consulta os servidores que não estão abertos para mostrar o número no ícone de cada um.
   app.get('/api/nao-lidas', { preHandler: exigirSessao(banco) }, async (req): Promise<ResumoNaoLidas> => {
-    const total = Object.values(contarNaoLidas(banco, req.usuarioId!)).reduce((soma, n) => soma + n, 0);
+    const total = Object.values(naoLidasDaComunidade(banco, req.usuarioId!, req.comunidadeId)).reduce((soma, n) => soma + n, 0);
     return { total };
   });
 }

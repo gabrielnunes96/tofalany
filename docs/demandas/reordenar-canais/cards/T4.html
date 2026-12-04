@@ -1,0 +1,21 @@
+<h3>Origem</h3>
+<p>Demanda reordenar-canais (CA-3, CA-4): "Mover para cima" e "Mover para baixo" pelo menu do canal.</p>
+<h3>Padrão</h3>
+<p>Menu de contexto no padrão do menu de servidor (ColunaServidores): role=menu, Esc, clique fora e Tab fecham; foco volta à origem.</p>
+
+<h3>Implementação (04/12/2026, commit cb55ed9)</h3>
+<ul>
+  <li><b>Menu:</b> clique direito, tecla de menu ou Shift+F10 no canal; o primeiro não tem "para cima", o último não tem "para baixo"; canal sozinho no tipo não abre.</li>
+  <li><b>Convivência:</b> o menu da pessoa (dentro da sala) e o menu do sistema no campo de renomear continuam valendo; o menu fica dentro da janela.</li>
+  <li><b>Permissão:</b> sem Gerenciar canais (ou servidor antigo), não abre.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>reordenar-menu.test.tsx</code> (6 casos). Suíte: 1121 testes passando.</p>
+
+<h3>Validação (local, 04/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build && npm test && npm run lint && npm run test:e2e</td><td>ok</td><td>1121 unitários; e2e 61 passando, 4 pulados (captura de tela, só no modo desktop)</td></tr>
+  <tr><td>e2e canais.spec — arrastar, menu "Mover para cima", ana vê em até 2 s e não move</td><td>ok</td><td>passando</td></tr>
+</table>

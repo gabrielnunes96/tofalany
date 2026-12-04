@@ -1,5 +1,7 @@
 import type { Destino } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
+import { listarCanais } from './canais.js';
+import { listarDmsNaComunidade } from './dms.js';
 
 export const chaveDoDestino = (d: Destino): string => ('canalId' in d ? `c:${d.canalId}` : `d:${d.dmId}`);
 
@@ -42,4 +44,22 @@ export function contarNaoLidas(banco: Banco, usuarioId: number): Record<string, 
     )
     .all(usuarioId, usuarioId, usuarioId, usuarioId, usuarioId, usuarioId) as { chave: string; n: number }[];
   return Object.fromEntries(linhas.filter((l) => l.n > 0).map((l) => [l.chave, l.n]));
+}
+
+/**
+ * Não lidas de um servidor: só os canais dele e as DMs que aparecem nele (o mesmo que o retrato `ola` mostra).
+ * Sem esse filtro, cada servidor da instalação respondia o total de todos, e o número ia para o ícone errado.
+ * Quem já tem a lista de canais e DMs do servidor (o `ola`) passa as duas para não consultar de novo.
+ */
+export function naoLidasDaComunidade(
+  banco: Banco,
+  usuarioId: number,
+  comunidadeId: number,
+  daqui: { canais: readonly { id: number }[]; dms: readonly { id: number }[] } = {
+    canais: listarCanais(banco, comunidadeId),
+    dms: listarDmsNaComunidade(banco, usuarioId, comunidadeId),
+  },
+): Record<string, number> {
+  const chaves = new Set([...daqui.canais.map((c) => `c:${c.id}`), ...daqui.dms.map((d) => `d:${d.id}`)]);
+  return Object.fromEntries(Object.entries(contarNaoLidas(banco, usuarioId)).filter(([k]) => chaves.has(k)));
 }

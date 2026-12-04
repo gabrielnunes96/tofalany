@@ -1,0 +1,84 @@
+{
+  "demanda": "reordenar-canais",
+  "titulo": "Reordenar canais",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Servidor: canal:mover com permissão, renumeração, auditoria e aviso a todos",
+      "descricao": "shared: eventos canal:mover ({ id, posicao }, ack CanalDto[]) e canal:reordenados ({ tipo, canais }), recursos.reordenarCanais, tipo de auditoria canal_movido com rótulo. server: moverCanal em dominio/canais.ts (lista do tipo no servidor em ORDER BY posicao, id; tira o canal, insere na posição limitada a 1..n, renumera 1..n; devolve posição anterior e nova na lista); handler canal:mover em realtime/canais.ts no padrão de canal:remover (temPermissao gerenciar_canais, canalDaqui, transação, auditoria { tipoCanal, posicaoAnterior, posicaoNova }, emit canal:reordenados na sala do servidor); reordenarCanais: true no ola.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-4",
+        "CA-5",
+        "CA-6",
+        "CA-7",
+        "CA-8",
+        "CA-9"
+      ],
+      "validacao": "vitest server (canais.test.ts): Sala 1, AFK, Sala 2 → mover AFK para 3 → ordem nova no ack, no canal:reordenados da ana e no ola novo, AFK continua afk; ana sem permissão 403 e ordem igual; ana com cargo Gerenciar canais move; canal de outro servidor 404; posição 0 ou texto 400; posição > n vai para o fim; criar depois cai no fim; voz conectada inalterada; auditoria canal_movido de 2 para 3.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "ad46eea"
+    },
+    {
+      "id": "T2",
+      "titulo": "App: aplicar a ordem nova ao vivo e texto da auditoria",
+      "descricao": "loja.ts: ação aplicarOrdemCanais(tipo, canais) que troca a lista do tipo de uma vez (mantendo o canal ativo). servicos/tempo-real.ts: ouvinte aoCanaisReordenados para canal:reordenados, ligado à loja em TelaPrincipal.tsx. auditoria-texto.ts: 'moveu o canal \"AFK\" (da posição 2 para a 3)'. (moverCanal e a permissão foram para a T3, junto da prop da barra que os usa.)",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-2",
+        "CA-9"
+      ],
+      "validacao": "vitest client: loja.test.ts (aplicarOrdemCanais reordena só o tipo e preserva o outro), auditoria-texto.test.ts (texto de canal_movido); build e lint verdes.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "921acfa"
+    },
+    {
+      "id": "T3",
+      "titulo": "Barra: arrastar canais de texto e salas de voz, sem quebrar o arrastar de pessoas",
+      "descricao": "TelaPrincipal.tsx: moverCanal(id, posicao) com conexao.pedir('canal:mover') aplicando o ack na loja; aoMoverCanal passado à barra só com permissoes.has('gerenciar_canais') && recursos.reordenarCanais. BarraLateral.tsx: prop aoMoverCanal(id, posicao) presente só com permissão e recurso; canais (texto e voz) arrastáveis com tipo de dado application/x-tofalany-canal; onDragStart só age se e.target === e.currentTarget (pessoa dentro da sala continua com o seu arraste); alvo aceita só canal do mesmo tipo e mostra marca antes/depois; soltar calcula a posição de destino. Alvos de pessoa continuam aceitando só o tipo de pessoa.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-4",
+        "CA-7"
+      ],
+      "validacao": "vitest client: arrastar AFK para depois da Sala 2 chama aoMoverCanal(idAfk, 3); sem aoMoverCanal os canais não são arrastáveis; arrastar pessoa para outra sala chama aoMover da pessoa e não aoMoverCanal (mover.test.tsx); e2e canais.spec: dono arrasta e a ana vê a ordem nova sem recarregar.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "4021979"
+    },
+    {
+      "id": "T4",
+      "titulo": "Barra: menu do canal com Mover para cima e Mover para baixo",
+      "descricao": "BarraLateral.tsx: menu de contexto no canal (clique direito, tecla de menu ou Shift+F10) no padrão do menu de servidor de ColunaServidores (role=menu, Esc e clique fora fecham, foco volta), com 'Mover para cima' (não no primeiro) e 'Mover para baixo' (não no último), chamando aoMoverCanal(id, posicao ± 1). Sem aoMoverCanal o menu não abre.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T3"
+      ],
+      "criterios": [
+        "CA-3",
+        "CA-4"
+      ],
+      "validacao": "vitest client: menu do canal do meio tem as duas opções e chama aoMoverCanal(id, 1); primeiro sem 'para cima', último sem 'para baixo'; sem permissão, sem menu; e2e canais.spec: Mover para cima pelo menu.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "cb55ed9"
+    }
+  ]
+}

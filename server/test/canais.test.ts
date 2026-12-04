@@ -27,7 +27,7 @@ async function preparar() {
     const ola = await new Promise<OlaPayload>((r) => s.once('ola', r));
     return { s, ola };
   };
-  return { dono: await abrir(dono), ana: await abrir(ana) };
+  return { dono: { ...(await abrir(dono)), token: dono }, ana: { ...(await abrir(ana)), token: ana }, abrir };
 }
 
 const pedir = <K extends keyof EventosCliente>(s: Cliente, evento: K, dados: Parameters<EventosCliente[K]>[0]) =>
@@ -89,5 +89,103 @@ describe('canais (RF-7)', () => {
       ['canal_renomeado', 'ana', 'Squad', { nomeAnterior: 'Sala 2' }],
       ['canal_criado', 'ana', 'Sala 2', { tipoCanal: 'voz' }],
     ]);
+  });
+
+  describe('reordenar-canais', () => {
+    const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+    /** Sala 1, AFK e Sala 2, nessa ordem, com a AFK configurada. */
+    async function tresSalas() {
+      const p = await preparar();
+      const sala1 = p.dono.ola.canais.find((c) => c.tipo === 'voz')!;
+      const afk = (await pedir(p.dono.s, 'canal:criar', { tipo: 'voz', nome: 'AFK' })).valor as CanalDto;
+      const sala2 = (await pedir(p.dono.s, 'canal:criar', { tipo: 'voz', nome: 'Sala 2' })).valor as CanalDto;
+      const r = await app!.inject({ method: 'PATCH', url: '/api/comunidade/afk', headers: auth(p.dono.token), payload: { canalId: afk.id, minutos: 15 } });
+      expect(r.statusCode).toBe(200);
+      return { ...p, sala1, afk, sala2 };
+    }
+    const nomes = (canais: CanalDto[], tipo = 'voz') => canais.filter((c) => c.tipo === tipo).map((c) => c.nome);
+
+    it('CA-1, CA-2, CA-7: dono leva a AFK para o fim; a ana vê na hora, o ola novo traz a ordem e a AFK continua AFK', async () => {
+      const { dono, ana, afk, abrir } = await tresSalas();
+      expect(await pedir(ana.s, 'voz:estado', { canalVozId: afk.id, mudo: false, surdo: false, camera: false })).toMatchObject({ ok: true });
+      const naAna = new Promise<{ tipo: string; canais: CanalDto[] }>((r) => ana.s.once('canal:reordenados', r));
+      const r = await pedir(dono.s, 'canal:mover', { id: afk.id, posicao: 3 });
+      expect(r.ok).toBe(true);
+      expect(nomes(r.valor as CanalDto[])).toEqual(['Sala 1', 'Sala 2', 'AFK']);
+      expect((r.valor as CanalDto[]).map((c) => c.posicao)).toEqual([1, 2, 3]);
+      const aviso = await naAna;
+      expect(aviso.tipo).toBe('voz');
+      expect(nomes(aviso.canais)).toEqual(['Sala 1', 'Sala 2', 'AFK']);
+      const novo = (await abrir(dono.token)).ola;
+      expect(nomes(novo.canais)).toEqual(['Sala 1', 'Sala 2', 'AFK']);
+      expect(nomes(novo.canais, 'texto')).toEqual(['geral']);
+      expect(novo.servidor.afk).toMatchObject({ canalId: afk.id });
+      expect(novo.recursos?.reordenarCanais).toBe(true);
+      // RN-6: quem estava na AFK continua lá.
+      expect(novo.voz.find((v) => v.usuarioId === ana.ola.eu.id)?.canalVozId).toBe(afk.id);
+    });
+
+    it('CA-4, CA-5: sem Gerenciar canais é recusado e nada muda; com o cargo, move', async () => {
+      const { dono, ana, afk } = await tresSalas();
+      const antes = app!.banco.prepare("SELECT id, posicao FROM canais WHERE tipo = 'voz' ORDER BY id").all();
+      const avisos: unknown[] = [];
+      dono.s.on('canal:reordenados', (p) => avisos.push(p));
+      expect(await pedir(ana.s, 'canal:mover', { id: afk.id, posicao: 3 })).toEqual({ ok: false, erro: 'Seu cargo não permite reordenar canais.' });
+      expect(app!.banco.prepare("SELECT id, posicao FROM canais WHERE tipo = 'voz' ORDER BY id").all()).toEqual(antes);
+      await new Promise((r) => setTimeout(r, 100));
+      expect(avisos).toEqual([]);
+      const cargo = (
+        await app!.inject({ method: 'POST', url: '/api/admin/funcoes', headers: auth(dono.token), payload: { nome: 'Arrumador', cor: '#ff8800', permissoes: ['gerenciar_canais'] } })
+      ).json() as { id: number };
+      await app!.inject({ method: 'PATCH', url: `/api/admin/usuarios/${ana.ola.eu.id}/funcao`, headers: auth(dono.token), payload: { funcaoId: cargo.id } });
+      const r = await pedir(ana.s, 'canal:mover', { id: afk.id, posicao: 1 });
+      expect(nomes(r.valor as CanalDto[])).toEqual(['AFK', 'Sala 1', 'Sala 2']);
+    });
+
+    it('CA-6: posição inválida, canal inexistente; posição além do fim vai para o fim; texto e voz não se misturam', async () => {
+      const { dono, sala1 } = await tresSalas();
+      expect(await pedir(dono.s, 'canal:mover', { id: sala1.id, posicao: 0 })).toEqual({ ok: false, erro: 'Posição inválida.' });
+      expect(await pedir(dono.s, 'canal:mover', { id: sala1.id, posicao: 'a' as never })).toEqual({ ok: false, erro: 'Posição inválida.' });
+      expect(await pedir(dono.s, 'canal:mover', { id: sala1.id, posicao: 1.5 })).toEqual({ ok: false, erro: 'Posição inválida.' });
+      expect(await pedir(dono.s, 'canal:mover', { id: 0, posicao: 1 })).toEqual({ ok: false, erro: 'Canal inválido.' });
+      expect(await pedir(dono.s, 'canal:mover', { id: 999, posicao: 1 })).toEqual({ ok: false, erro: 'Canal não encontrado.' });
+      const r = await pedir(dono.s, 'canal:mover', { id: sala1.id, posicao: 99 });
+      expect(nomes(r.valor as CanalDto[])).toEqual(['AFK', 'Sala 2', 'Sala 1']);
+      expect((r.valor as CanalDto[]).every((c) => c.tipo === 'voz')).toBe(true);
+      const texto = app!.banco.prepare("SELECT nome, posicao FROM canais WHERE tipo = 'texto'").all();
+      expect(texto).toEqual([{ nome: 'geral', posicao: 1 }]);
+    });
+
+    it('CA-8: canal criado depois de reordenar entra no fim', async () => {
+      const { dono, afk } = await tresSalas();
+      await pedir(dono.s, 'canal:mover', { id: afk.id, posicao: 1 });
+      const nova = (await pedir(dono.s, 'canal:criar', { tipo: 'voz', nome: 'Sala 3' })).valor as CanalDto;
+      expect(nova.posicao).toBe(4);
+    });
+
+    it('mover para onde já está: avisa a lista, mas não vai para a auditoria', async () => {
+      const { dono, ana, afk } = await tresSalas();
+      const naAna = new Promise<{ canais: CanalDto[] }>((r) => ana.s.once('canal:reordenados', r));
+      const r = await pedir(dono.s, 'canal:mover', { id: afk.id, posicao: 2 });
+      expect(nomes(r.valor as CanalDto[])).toEqual(['Sala 1', 'AFK', 'Sala 2']);
+      expect(nomes((await naAna).canais)).toEqual(['Sala 1', 'AFK', 'Sala 2']);
+      expect(listarAuditoria(app!.banco, { canal: afk.id }).registros.map((x) => x.tipo)).not.toContain('canal_movido');
+    });
+
+    it('CA-9: auditoria registra quem moveu e a posição como aparece na lista (com buracos de remoções antigas)', async () => {
+      const { dono, afk, sala1 } = await tresSalas();
+      // Buraco: posições 1, 3, 4 depois de remover a Sala 1 e criar outra no fim.
+      await pedir(dono.s, 'canal:remover', { id: sala1.id });
+      const ultima = (await pedir(dono.s, 'canal:criar', { tipo: 'voz', nome: 'Fim' })).valor as CanalDto;
+      expect(ultima.posicao).toBe(4);
+      await pedir(dono.s, 'canal:mover', { id: afk.id, posicao: 2 });
+      const [registro] = listarAuditoria(app!.banco, { canal: afk.id }).registros;
+      expect([registro!.tipo, registro!.ator?.nome, registro!.canal?.nome, registro!.detalhes]).toEqual([
+        'canal_movido',
+        'dono',
+        'AFK',
+        { tipoCanal: 'voz', posicaoAnterior: 1, posicaoNova: 2 },
+      ]);
+    });
   });
 });

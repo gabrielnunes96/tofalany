@@ -1,5 +1,5 @@
 import { Icone } from './Icone';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { ContextoPerfil } from './ContextoPerfil';
 import type { AmizadeDto, AtividadeDto, CanalDto, DmDto, TipoCanal, TransmissaoDto, UsuarioDto, VozEstadoDto, StatusVisivel } from '@tofalando/shared';
 import { Avatar } from './Avatar';
@@ -59,6 +59,8 @@ interface Props {
   silenciadas?: string[];
   /** RN-10: quem transmite a tela em cada canal de voz. */
   transmissoes?: TransmissaoDto[];
+  /** reordenar-canais (RN-1): só vem com "Gerenciar canais"; leva o canal para a posição (1 = primeiro) do seu tipo. */
+  aoMoverCanal?: (id: number, posicao: number) => Promise<string | null> | void;
 }
 
 /** Bolinha com o número de não lidas (99+ acima disso). */
@@ -251,6 +253,8 @@ function PresentesVoz({
 
 /** Arrastar uma pessoa da lista de voz para outra sala (mover-e-afk). */
 export const TIPO_ARRASTO_PESSOA = 'application/x-tofalany-pessoa';
+/** Arrastar um canal na lista do seu tipo (reordenar-canais); o tipo vai no fim ("…-texto" / "…-voz"). */
+const TIPO_ARRASTO_CANAL = 'application/x-tofalany-canal-';
 
 function ItemVoz({ canal, ehAdmin, aoRenomear, aoRemover, aoEntrarVoz, presentes, aqui, servidorUrl, afk = false, ...pessoas }: PropsItemVoz) {
   const [alvoArrasto, setAlvoArrasto] = useState(false);
@@ -387,6 +391,7 @@ export function BarraLateral({
   aoMenuPessoa,
   afkCanalId = null,
   aoMover,
+  aoMoverCanal,
 }: Props) {
   const [abaLocal, setAbaLocal] = useState<AbaBarra>('canais');
   const aba = abaControlada ?? abaLocal;
@@ -395,6 +400,111 @@ export function BarraLateral({
   const naoLidasCanais = soma('c:');
   const naoLidasDiretas = soma('d:');
   const [criando, setCriando] = useState<TipoCanal | null>(null);
+  // reordenar-canais (RF-1): arrastar canais dentro da lista do seu tipo; a marca mostra onde cai.
+  const [alvoCanal, setAlvoCanal] = useState<{ id: number; onde: 'antes' | 'depois' } | null>(null);
+  const [erroMover, setErroMover] = useState<{ tipo: TipoCanal; texto: string } | null>(null);
+  const inicioArrasto = useRef<Element | null>(null);
+  // reordenar-canais (RF-2): menu do canal (clique direito, tecla de menu ou Shift+F10) com "Mover para cima/baixo".
+  const [menuCanal, setMenuCanal] = useState<{ id: number; x: number; y: number } | null>(null);
+  const caixaMenuCanal = useRef<HTMLDivElement>(null);
+  const origemMenuCanal = useRef<HTMLElement | null>(null);
+  const fecharMenuCanal = (devolverFoco: boolean) => {
+    setMenuCanal(null);
+    if (devolverFoco && origemMenuCanal.current?.isConnected) origemMenuCanal.current.focus();
+  };
+  useEffect(() => {
+    if (!menuCanal) return;
+    const fora = (e: MouseEvent) => {
+      if (!caixaMenuCanal.current?.contains(e.target as Node)) setMenuCanal(null);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuCanal(null);
+      if (origemMenuCanal.current?.isConnected) origemMenuCanal.current.focus();
+    };
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', fora);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuCanal]);
+  const abrirMenuCanal = (c: CanalDto, lista: CanalDto[]) => (e: React.MouseEvent<HTMLElement>) => {
+    // O menu da pessoa (dentro da sala) já tratou o clique; canal sozinho no tipo não tem para onde ir.
+    if (!aoMoverCanal || e.defaultPrevented || lista.length < 2) return;
+    // Clique direito no campo de renomear: fica o menu do sistema (copiar, colar).
+    if (e.target instanceof Element && e.target.closest('form, input, textarea')) return;
+    e.preventDefault();
+    origemMenuCanal.current = e.target instanceof HTMLElement ? e.target : null;
+    const r = e.currentTarget.getBoundingClientRect();
+    // Dentro da janela, mesmo no último canal ou com a barra estreita (menu de 280 px, dois itens).
+    setMenuCanal({ id: c.id, x: Math.max(0, Math.min(r.left + 16, window.innerWidth - 288)), y: Math.max(0, Math.min(r.bottom, window.innerHeight - 110)) });
+  };
+  const canalMenu = menuCanal ? canais.find((c) => c.id === menuCanal.id) : undefined;
+  const listaMenu = canalMenu ? canais.filter((c) => c.tipo === canalMenu.tipo) : [];
+  const posicaoMenu = canalMenu ? listaMenu.findIndex((c) => c.id === canalMenu.id) + 1 : 0;
+  const moverPeloMenu = (posicao: number) => {
+    if (!canalMenu) return;
+    fecharMenuCanal(true);
+    void moverCanal(canalMenu.tipo, canalMenu.id, posicao);
+  };
+  async function moverCanal(tipo: TipoCanal, id: number, posicao: number) {
+    const falha = await aoMoverCanal?.(id, posicao);
+    setErroMover(falha ? { tipo, texto: falha } : null);
+  }
+  const arrastavelCanal = (c: CanalDto, lista: CanalDto[]) => {
+    if (!aoMoverCanal) return {};
+    const tipoArrasto = TIPO_ARRASTO_CANAL + c.tipo;
+    const onde = (e: React.DragEvent<HTMLElement>) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return (e.clientY - r.top) / (r.height || 1) < 0.5 ? ('antes' as const) : ('depois' as const);
+    };
+    return {
+      draggable: true,
+      // Onde o arrasto começou: o navegador sobe até o <li> do canal mesmo quando o nome da pessoa não é arrastável.
+      onMouseDown: (e: React.MouseEvent<HTMLElement>) => {
+        inicioArrasto.current = e.target as Element;
+      },
+      onDragStart: (e: React.DragEvent<HTMLElement>) => {
+        // RF-5: arrastar uma pessoa (arrastável) de dentro da sala é o arrasto dela, não o da sala.
+        if (e.target !== e.currentTarget) return;
+        // Nome que não se arrasta (o meu, ou sem "Mover membros"): também não arrasta a sala.
+        if (inicioArrasto.current?.closest?.('.presentes-voz')) {
+          e.preventDefault();
+          return;
+        }
+        setErroMover(null);
+        e.dataTransfer.setData(tipoArrasto, String(c.id));
+        e.dataTransfer.effectAllowed = 'move';
+      },
+      onDragOver: (e: React.DragEvent<HTMLElement>) => {
+        // RN-3: só canais do mesmo tipo.
+        if (!e.dataTransfer.types.includes(tipoArrasto)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const aqui = onde(e);
+        if (alvoCanal?.id !== c.id || alvoCanal.onde !== aqui) setAlvoCanal({ id: c.id, onde: aqui });
+      },
+      onDragLeave: (e: React.DragEvent<HTMLElement>) => {
+        // Passar sobre os filhos (botão, pessoas) não é sair do item.
+        if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+        setAlvoCanal((a) => (a?.id === c.id ? null : a));
+      },
+      onDragEnd: () => setAlvoCanal(null),
+      onDrop: (e: React.DragEvent<HTMLElement>) => {
+        if (!e.dataTransfer.types.includes(tipoArrasto)) return;
+        e.preventDefault();
+        setAlvoCanal(null);
+        const id = Number(e.dataTransfer.getData(tipoArrasto));
+        const de = lista.findIndex((x) => x.id === id);
+        if (de < 0) return;
+        // Posição na lista sem o arrastado.
+        let para = lista.findIndex((x) => x.id === c.id) + (onde(e) === 'antes' ? 0 : 1);
+        if (de < para) para -= 1;
+        if (para !== de) void moverCanal(c.tipo, id, para + 1);
+      },
+    };
+  };
   const presentesEm = (canalId: number) =>
     voz.flatMap((estado) => {
       if (estado.canalVozId !== canalId) return [];
@@ -458,11 +568,22 @@ export function BarraLateral({
                 }}
               />
             )}
+            {erroMover?.tipo === tipo && (
+              <p className="erro" role="alert">
+                {erroMover.texto}
+              </p>
+            )}
             <ul aria-label={TITULOS[tipo]}>
               {canais
                 .filter((c) => c.tipo === tipo)
-                .map((c) => (
-                  <li key={c.id}>
+                .map((c, _, lista) => (
+                  <li
+                    key={c.id}
+                    aria-label={`${tipo === 'texto' ? 'Canal de texto' : 'Sala de voz'} ${c.nome}`}
+                    className={alvoCanal?.id === c.id ? `solta-${alvoCanal.onde}` : undefined}
+                    {...arrastavelCanal(c, lista)}
+                    onContextMenu={aoMoverCanal ? abrirMenuCanal(c, lista) : undefined}
+                  >
                     {tipo === 'texto' ? (
                       <button
                         type="button"
@@ -517,6 +638,30 @@ export function BarraLateral({
           aoRemoverAmizade={aoRemoverAmizade}
           aoMenuPessoa={aoMenuPessoa}
         />
+      )}
+      {menuCanal && canalMenu && (
+        <div
+          ref={caixaMenuCanal}
+          className="menu-adicionar menu-canal"
+          role="menu"
+          aria-label={`Opções de ${canalMenu.nome}`}
+          style={{ left: menuCanal.x, top: menuCanal.y }}
+          // Tab para fora do menu fecha (o foco já foi para outro lugar).
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenuCanal(null);
+          }}
+        >
+          {posicaoMenu > 1 && (
+            <button type="button" role="menuitem" autoFocus onClick={() => moverPeloMenu(posicaoMenu - 1)}>
+              Mover para cima
+            </button>
+          )}
+          {posicaoMenu < listaMenu.length && (
+            <button type="button" role="menuitem" autoFocus={posicaoMenu === 1} onClick={() => moverPeloMenu(posicaoMenu + 1)}>
+              Mover para baixo
+            </button>
+          )}
+        </div>
       )}
     </nav>
   );

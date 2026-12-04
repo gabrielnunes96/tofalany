@@ -11,6 +11,9 @@ export function descreverRegistro(r: RegistroAuditoriaDto): string {
   if (r.alvo) partes.push(r.alvo.nome);
   if (r.canal) partes.push(`"${r.canal.nome}"`);
   const extras: string[] = [];
+  // reordenar-canais (CA-9): "da posição 2 para a 3", como aparece na lista.
+  const { posicaoAnterior: de, posicaoNova: para } = r.detalhes;
+  if (r.tipo === 'canal_movido' && typeof de === 'number' && typeof para === 'number') return `${partes.join(' ')} (da posição ${de} para a ${para})`;
   const { motivo, ...resto } = r.detalhes;
   if (typeof motivo === 'string') extras.push(MOTIVOS[motivo] ?? motivo);
   for (const [chave, valor] of Object.entries(resto)) extras.push(`${chave}: ${valor}`);

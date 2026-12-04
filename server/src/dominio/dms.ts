@@ -1,7 +1,8 @@
 import type { DmDto } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
 import { ErroHttp } from '../erros.js';
-import { buscarPorId } from './usuarios.js';
+import { buscarPorId, listarMembros } from './usuarios.js';
+import { listarAmizades } from './amizades.js';
 
 interface LinhaDm {
   id: number;
@@ -49,4 +50,11 @@ export function abrirDm(banco: Banco, eu: number, outro: number, agora: number =
 export function listarDms(banco: Banco, eu: number): DmDto[] {
   const linhas = banco.prepare(`${SELECIONAR} WHERE d.usuario_a = ? OR d.usuario_b = ?`).all(eu, eu) as LinhaDm[];
   return linhas.map((d) => paraDto(d, eu)).sort((x, y) => y.ultimaEm - x.ultimaEm || y.id - x.id);
+}
+
+/** DMs que aparecem num servidor: com quem está nele ou é amigo (amizade vale em todos os servidores). */
+export function listarDmsNaComunidade(banco: Banco, eu: number, comunidadeId: number): DmDto[] {
+  const membros = new Set(listarMembros(banco, comunidadeId).map((m) => m.id));
+  const amigos = new Set(listarAmizades(banco, eu).filter((a) => a.situacao === 'amigo').map((a) => a.usuarioId));
+  return listarDms(banco, eu).filter((d) => membros.has(d.outroId) || amigos.has(d.outroId));
 }

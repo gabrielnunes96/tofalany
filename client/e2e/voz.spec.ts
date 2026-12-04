@@ -1001,6 +1001,16 @@ test('CA-37, CA-38, CA-41, CA-49: transmissão de tela com seletor, várias no c
   expect(caixa!.height).toBeGreaterThanOrEqual(video!.height + barra!.height);
   await expect(a.getByRole('list', { name: 'Na voz em Papo' }).getByLabel('transmitindo a tela')).toBeVisible();
   await print(a, 'T21-ana-assiste-tela-do-dono');
+  // bug-tela-cheia-transmissao: tela cheia direto do painel (sem passar pelo modo teatro) ocupa a tela inteira;
+  // antes, a regra que guarda espaço para o chat limitava o vídeo a ~60% da altura.
+  await a.getByRole('button', { name: 'Tela cheia' }).click();
+  await expect.poll(() => a.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await expect.poll(async () => {
+    const alturaTela = await a.evaluate(() => window.innerHeight);
+    return (await tela.boundingBox())!.height / alturaTela;
+  }).toBeGreaterThan(0.95);
+  await a.getByRole('button', { name: 'Sair da tela cheia' }).click({ force: true });
+  await expect.poll(() => a.evaluate(() => !!document.fullscreenElement)).toBe(false);
 
   // teste-de-microfone (item 58, CA-7): sem contador flutuante; o olho fica no painel. Modo teatro inteiro na janela
   // (video-teatro, CA-6); a barra cabe numa janela de 900 px (CA-7).

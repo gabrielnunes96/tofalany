@@ -19,7 +19,7 @@ function socketFalso() {
 
 function montar() {
   const s = socketFalso();
-  const ouvintes: OuvintesTempoReal = { aoEstado: vi.fn(), aoOla: vi.fn(), aoRevogada: vi.fn(), aoUsuarioCriado: vi.fn(), aoUsuarioAtualizado: vi.fn(), aoUsuarioRemovido: vi.fn(), aoConviteAtualizado: vi.fn(), aoCanalCriado: vi.fn(), aoCanalRenomeado: vi.fn(), aoCanalRemovido: vi.fn(), aoMensagemNova: vi.fn(), aoMensagemEditada: vi.fn(), aoMensagemApagada: vi.fn(), aoReacoes: vi.fn(), aoDigitando: vi.fn(), aoDmAtualizada: vi.fn(), aoLidoAtualizado: vi.fn(), aoSonsAtualizados: vi.fn(), aoVozEstados: vi.fn(), aoVozTirado: vi.fn(), aoSomTocado: vi.fn(), aoPresenca: vi.fn(), aoTelaIniciada: vi.fn(), aoTelaParada: vi.fn() };
+  const ouvintes: OuvintesTempoReal = { aoEstado: vi.fn(), aoOla: vi.fn(), aoRevogada: vi.fn(), aoUsuarioCriado: vi.fn(), aoUsuarioAtualizado: vi.fn(), aoUsuarioRemovido: vi.fn(), aoConviteAtualizado: vi.fn(), aoCanalCriado: vi.fn(), aoCanalRenomeado: vi.fn(), aoCanalRemovido: vi.fn(), aoCanaisReordenados: vi.fn(), aoMensagemNova: vi.fn(), aoMensagemEditada: vi.fn(), aoMensagemApagada: vi.fn(), aoReacoes: vi.fn(), aoDigitando: vi.fn(), aoDmAtualizada: vi.fn(), aoLidoAtualizado: vi.fn(), aoSonsAtualizados: vi.fn(), aoVozEstados: vi.fn(), aoVozTirado: vi.fn(), aoSomTocado: vi.fn(), aoPresenca: vi.fn(), aoTelaIniciada: vi.fn(), aoTelaParada: vi.fn() };
   const fabrica = vi.fn(() => s as unknown as SocketTofalando);
   let avisarRede: (online: boolean) => void = () => undefined;
   const pararRede = vi.fn();
@@ -163,6 +163,8 @@ describe('conectarTempoReal', () => {
     expect(ouvintes.aoCanalCriado).toHaveBeenCalledWith({ id: 1 });
     expect(ouvintes.aoCanalRenomeado).toHaveBeenCalledWith({ id: 1, nome: 'b' });
     expect(ouvintes.aoCanalRemovido).toHaveBeenCalledWith(1);
+    s.disparar('canal:reordenados', { tipo: 'voz', canais: [{ id: 2 }] });
+    expect(ouvintes.aoCanaisReordenados).toHaveBeenCalledWith('voz', [{ id: 2 }]);
     s.disparar('mensagem:nova', { id: 9 });
     expect(ouvintes.aoMensagemNova).toHaveBeenCalledWith({ id: 9 });
     s.disparar('mensagem:editada', { id: 9, texto: 'b' });
