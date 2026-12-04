@@ -21,14 +21,14 @@
         "CA-9"
       ],
       "validacao": "vitest server (canais.test.ts): Sala 1, AFK, Sala 2 → mover AFK para 3 → ordem nova no ack, no canal:reordenados da ana e no ola novo, AFK continua afk; ana sem permissão 403 e ordem igual; ana com cargo Gerenciar canais move; canal de outro servidor 404; posição 0 ou texto 400; posição > n vai para o fim; criar depois cai no fim; voz conectada inalterada; auditoria canal_movido de 2 para 3.",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "ad46eea"
     },
     {
       "id": "T2",
-      "titulo": "App: aplicar a ordem nova ao vivo, ação moverCanal e texto da auditoria",
-      "descricao": "loja.ts: ação aplicarOrdemCanais(tipo, canais) que troca a lista do tipo de uma vez (mantendo o canal ativo). servicos/tempo-real.ts: ouvinte aoCanaisReordenados para canal:reordenados. TelaPrincipal.tsx: ouvinte ligado à loja; moverCanal(id, posicao) com conexao.pedir('canal:mover'), aplicando o ack e mostrando erro; podeOrdenarCanais = permissoes.has('gerenciar_canais') && recursos.reordenarCanais. auditoria-texto.ts: 'moveu #canal da posição 2 para a 3'.",
+      "titulo": "App: aplicar a ordem nova ao vivo e texto da auditoria",
+      "descricao": "loja.ts: ação aplicarOrdemCanais(tipo, canais) que troca a lista do tipo de uma vez (mantendo o canal ativo). servicos/tempo-real.ts: ouvinte aoCanaisReordenados para canal:reordenados, ligado à loja em TelaPrincipal.tsx. auditoria-texto.ts: 'moveu o canal \"AFK\" (da posição 2 para a 3)'. (moverCanal e a permissão foram para a T3, junto da prop da barra que os usa.)",
       "repo": ".",
       "stack": "front",
       "depende_de": [
@@ -39,14 +39,14 @@
         "CA-9"
       ],
       "validacao": "vitest client: loja.test.ts (aplicarOrdemCanais reordena só o tipo e preserva o outro), auditoria-texto.test.ts (texto de canal_movido); build e lint verdes.",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },
     {
       "id": "T3",
       "titulo": "Barra: arrastar canais de texto e salas de voz, sem quebrar o arrastar de pessoas",
-      "descricao": "BarraLateral.tsx: prop aoMoverCanal(id, posicao) presente só com permissão e recurso; canais (texto e voz) arrastáveis com tipo de dado application/x-tofalany-canal; onDragStart só age se e.target === e.currentTarget (pessoa dentro da sala continua com o seu arraste); alvo aceita só canal do mesmo tipo e mostra marca antes/depois; soltar calcula a posição de destino. Alvos de pessoa continuam aceitando só o tipo de pessoa.",
+      "descricao": "TelaPrincipal.tsx: moverCanal(id, posicao) com conexao.pedir('canal:mover') aplicando o ack na loja; aoMoverCanal passado à barra só com permissoes.has('gerenciar_canais') && recursos.reordenarCanais. BarraLateral.tsx: prop aoMoverCanal(id, posicao) presente só com permissão e recurso; canais (texto e voz) arrastáveis com tipo de dado application/x-tofalany-canal; onDragStart só age se e.target === e.currentTarget (pessoa dentro da sala continua com o seu arraste); alvo aceita só canal do mesmo tipo e mostra marca antes/depois; soltar calcula a posição de destino. Alvos de pessoa continuam aceitando só o tipo de pessoa.",
       "repo": ".",
       "stack": "front",
       "depende_de": [

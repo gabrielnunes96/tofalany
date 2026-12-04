@@ -53,6 +53,24 @@ describe('canais na loja', () => {
     expect(useLoja.getState().canais.find((c) => c.id === 1)?.nome).toBe('renomeado');
   });
 
+  it('reordenar-canais (CA-2): a lista nova de um tipo troca só aquele tipo, de uma vez, e mantém o canal aberto', () => {
+    ola([
+      { id: 1, tipo: 'texto', nome: 'a', posicao: 1 },
+      { id: 2, tipo: 'texto', nome: 'b', posicao: 2 },
+      { id: 5, tipo: 'voz', nome: 'Sala 1', posicao: 1 },
+      { id: 6, tipo: 'voz', nome: 'AFK', posicao: 2 },
+      { id: 7, tipo: 'voz', nome: 'Sala 2', posicao: 3 },
+    ]);
+    useLoja.getState().abrirCanal(2);
+    useLoja.getState().aplicarOrdemCanais('voz', [
+      { id: 5, tipo: 'voz', nome: 'Sala 1', posicao: 1 },
+      { id: 7, tipo: 'voz', nome: 'Sala 2', posicao: 2 },
+      { id: 6, tipo: 'voz', nome: 'AFK', posicao: 3 },
+    ]);
+    expect(useLoja.getState().canais.map((c) => c.nome)).toEqual(['a', 'b', 'Sala 1', 'Sala 2', 'AFK']);
+    expect(useLoja.getState().canalAtivo).toBe(2);
+  });
+
   it('reconectar mantém o canal aberto se ele ainda existe', () => {
     ola([{ id: 1, tipo: 'texto', nome: 'a', posicao: 1 }, { id: 2, tipo: 'texto', nome: 'b', posicao: 2 }]);
     useLoja.getState().abrirCanal(2);

@@ -284,6 +284,7 @@ function TelaDoServidor({
       removerUsuario: s.removerUsuario,
       definirLinkConvite: s.definirLinkConvite,
       salvarCanal: s.salvarCanal,
+      aplicarOrdemCanais: s.aplicarOrdemCanais,
       removerCanal: s.removerCanal,
       abrirCanal: s.abrirCanal,
       salvarDm: s.salvarDm,
@@ -1181,6 +1182,7 @@ function TelaDoServidor({
       },
       aoCanalCriado: acoes.salvarCanal,
       aoCanalRenomeado: acoes.salvarCanal,
+      aoCanaisReordenados: acoes.aplicarOrdemCanais,
       aoCanalRemovido: (id) => {
         acoes.removerCanal(id);
         if (entrandoRef.current === id) void salaVozRef.current?.sair();

@@ -11,6 +11,10 @@ describe('descreverRegistro', () => {
       'ana alterou o cargo de bia (cargo: admin)',
     );
     expect(descreverRegistro({ ...base, tipo: 'voz_entrou', canal: { id: 3, nome: 'Geral' } })).toBe('ana entrou no canal de voz "Geral"');
+    // reordenar-canais (CA-9): a posição como aparece na lista, sem as chaves cruas.
+    expect(
+      descreverRegistro({ ...base, tipo: 'canal_movido', canal: { id: 6, nome: 'AFK' }, detalhes: { tipoCanal: 'voz', posicaoAnterior: 2, posicaoNova: 3 } }),
+    ).toBe('ana moveu o canal "AFK" (da posição 2 para a 3)');
     expect(descreverRegistro({ ...base, tipo: 'offline', detalhes: { motivo: 'servidor_parou' } })).toBe('ana ficou offline (servidor desligado)');
     expect(descreverRegistro({ ...base, tipo: 'senha_redefinida', ator: null, alvo: { id: 2, nome: 'bia' } })).toBe(
       'Host (comando no servidor) redefiniu a senha de bia',

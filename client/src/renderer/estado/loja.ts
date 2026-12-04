@@ -9,6 +9,7 @@ import type {
   PaginaMensagens,
   SomDto,
   StatusPessoa,
+  TipoCanal,
   TransmissaoDto,
   UsuarioDto,
   VozEstadoDto,
@@ -112,6 +113,8 @@ interface Loja {
   removerUsuario(id: number): void;
   definirLinkConvite(link: string): void;
   salvarCanal(canal: CanalDto): void;
+  /** reordenar-canais: a lista inteira de um tipo, já na ordem nova (canal:reordenados ou resposta do canal:mover). */
+  aplicarOrdemCanais(tipo: TipoCanal, canais: CanalDto[]): void;
   removerCanal(id: number): void;
   abrirCanal(id: number): void;
   salvarDm(dm: DmDto): void;
@@ -322,6 +325,11 @@ export const criarLoja = () =>
     salvarCanal: (canal) =>
       set((s) => {
         const canais = ordenarCanais([...s.canais.filter((c) => c.id !== canal.id), canal]);
+        return { canais, canalAtivo: canalValido(canais, s.canalAtivo) };
+      }),
+    aplicarOrdemCanais: (tipo, lista) =>
+      set((s) => {
+        const canais = ordenarCanais([...s.canais.filter((c) => c.tipo !== tipo), ...lista.filter((c) => c.tipo === tipo)]);
         return { canais, canalAtivo: canalValido(canais, s.canalAtivo) };
       }),
     removerCanal: (id) =>

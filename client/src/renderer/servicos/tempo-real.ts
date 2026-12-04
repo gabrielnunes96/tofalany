@@ -9,6 +9,7 @@ import {
   type EventosServidor,
   type MotivoRevogacao,
   type CanalDto,
+  type TipoCanal,
   type DmDto,
   type MensagemDto,
   type OlaPayload,
@@ -45,6 +46,8 @@ export interface OuvintesTempoReal {
   aoCanalCriado(canal: CanalDto): void;
   aoCanalRenomeado(canal: CanalDto): void;
   aoCanalRemovido(id: number): void;
+  /** reordenar-canais: a lista inteira de um tipo na ordem nova. */
+  aoCanaisReordenados(tipo: TipoCanal, canais: CanalDto[]): void;
   aoMensagemNova(mensagem: MensagemDto): void;
   aoMensagemEditada(mensagem: MensagemDto): void;
   aoMensagemApagada(id: number, chave: Chave | null): void;
@@ -191,6 +194,7 @@ export function conectarTempoReal(
   socket.on('canal:criado', (canal) => ouvintes.aoCanalCriado(canal));
   socket.on('canal:renomeado', (canal) => ouvintes.aoCanalRenomeado(canal));
   socket.on('canal:removido', ({ id }) => ouvintes.aoCanalRemovido(id));
+  socket.on('canal:reordenados', ({ tipo, canais }) => ouvintes.aoCanaisReordenados(tipo, canais));
   socket.on('mensagem:nova', (m) => ouvintes.aoMensagemNova(m));
   socket.on('mensagem:editada', (m) => ouvintes.aoMensagemEditada(m));
   socket.on('mensagem:apagada', (p) => ouvintes.aoMensagemApagada(p.id, chaveDe(p)));
