@@ -1488,3 +1488,8 @@ body.janela-propria { margin: 0; min-height: 100vh; background: var(--cor-video)
   button.icone { min-width: 40px; min-height: 40px; }
   .canal { padding: 10px 12px; }
 }
+
+/* bug-aviso-voz-preso: o aviso da voz some sozinho e tem o × ao lado do texto. */
+.aviso-voz { display: flex; align-items: flex-start; gap: 6px; }
+.aviso-voz span { flex: 1; min-width: 0; }
+.aviso-voz button { margin: 0; padding: 0 6px; line-height: 1.4; }

@@ -65,6 +65,7 @@ import { ContextoLoja, criarLoja } from '../estado/loja';
 import { conectarTempoReal, type ConexaoTempoReal } from '../servicos/tempo-real';
 import { criarApi, ErroApiCliente } from '../servicos/api';
 import { registrarSaidaVoz } from '../servicos/saida-voz';
+import { AvisoVoz } from '../componentes/AvisoVoz';
 import { PainelFixadas } from '../componentes/PainelFixadas';
 import { criarFiltroRepeticao, deveTocar, somAoAbrir, somAoFechar, sonsAoMudarEspectadores, type SomTransmissao } from '../estado/sons-transmissao';
 import { useModoCameras, voltarCamerasAoLugar } from '../servicos/modo-cameras';
@@ -2378,11 +2379,7 @@ function TelaDoServidor({
                   )}
                 </section>
               )}
-              {minhaVoz !== null && avisoVoz && (
-                <p className="aviso-ok" role="alert">
-                  {avisoVoz}
-                </p>
-              )}
+              {minhaVoz !== null && avisoVoz && <AvisoVoz texto={avisoVoz} aoFechar={() => setAvisoVoz(null)} />}
               {chamado && (
                 <div className="aviso-chamado" role="alert">
                   <span>
