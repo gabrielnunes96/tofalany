@@ -1,6 +1,6 @@
 # Bug: tela cheia da transmissão fica pequena
 
-> Slug: `bug-tela-cheia-transmissao` · Aberto em 04/12/2026 · Situação: **corrigido (commit pendente)**
+> Slug: `bug-tela-cheia-transmissao` · Aberto em 04/12/2026 · Situação: **corrigido em 2bc3ae7**
 
 ## Sintoma
 Assistindo a transmissão de alguém, o botão "Tela cheia" direto do painel deixa o vídeo pequeno ("bug na resolução").
@@ -21,7 +21,7 @@ Medido no e2e: o vídeo ocupava 0,509 da altura da tela.
 `.teatro` tira o painel dessas regras, por isso o caminho teatro → tela cheia funcionava.
 
 ## Correção
-`:fullscreen` entra nos `:not(…)` dessas regras: em tela cheia o painel não divide espaço com o chat. Commit: pendente.
+`:fullscreen` entra nos `:not(…)` dessas regras: em tela cheia o painel não divide espaço com o chat. Commit: `2bc3ae7`.
 
 ## Prova
 - Teste de regressão: `client/e2e/voz.spec.ts` (CA-37) — Tela cheia direto do painel exige vídeo > 95% da altura; falhava (0,509), passa depois.

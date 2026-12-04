@@ -1,6 +1,6 @@
 # Bug: número de não lidas aparece no servidor errado
 
-> Slug: `bug-naolidas-servidor-errado` · Aberto em 04/12/2026 · Situação: **corrigido (commit pendente)**
+> Slug: `bug-naolidas-servidor-errado` · Aberto em 04/12/2026 · Situação: **corrigido em d56aa9d**
 
 ## Sintoma
 Com vários servidores na coluna da esquerda, alguém manda mensagens num canal de texto e o número (ex.: 3) aparece sempre
@@ -26,7 +26,7 @@ O retrato `ola` (tempo real) já filtrava certo, por isso o servidor aberto não
 ## Correção
 `naoLidasDaComunidade` (`server/src/dominio/leituras.ts`) aplica o mesmo filtro do `ola` — canais da comunidade e DMs
 que aparecem nela (`listarDmsNaComunidade`, extraída de `tempo-real.ts` para `dms.ts`) — e é usada pela rota e pelo `ola`.
-Commit: pendente.
+Commit: `d56aa9d`.
 
 ## Prova
 - Teste de regressão: `server/test/comunidades.test.ts::GET /api/nao-lidas conta só o servidor do endereço` — falhava (total 3 no principal), passa depois.

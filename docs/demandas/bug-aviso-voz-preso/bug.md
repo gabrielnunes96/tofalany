@@ -1,6 +1,6 @@
 # Bug: aviso verde da voz fica preso acima do painel do usuário
 
-> Slug: `bug-aviso-voz-preso` · Aberto em 04/12/2026 · Situação: **corrigido (commit pendente)**
+> Slug: `bug-aviso-voz-preso` · Aberto em 04/12/2026 · Situação: **corrigido em cd43fd4**
 
 ## Sintoma
 Na voz, ao mover alguém várias vezes, ligar e desligar a câmera várias vezes ou tocar muitos áudios seguidos, aparece um
@@ -21,7 +21,7 @@ sem temporizador e sem ×; o × só existia fora da voz.
 
 ## Correção
 Componente `AvisoVoz` (`client/src/renderer/componentes/AvisoVoz.tsx`): some sozinho em 8 s (recomeça a cada aviso novo)
-e tem o botão ×. Commit: pendente.
+e tem o botão ×. Commit: `cd43fd4`.
 
 ## Prova
 - Teste de regressão: `client/src/renderer/componentes/AvisoVoz.test.tsx` — some sozinho, fecha no ×, aviso novo recomeça a contagem.
