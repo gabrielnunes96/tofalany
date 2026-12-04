@@ -166,6 +166,33 @@ describe('vários servidores na mesma instalação', () => {
     expect(await pedir(daAna.s, 'voz:estado', { canalVozId: salaFamilia, mudo: false, surdo: false, camera: false })).toEqual({ ok: false, erro: 'Canal não encontrado.' });
   });
 
+  it('GET /api/nao-lidas conta só o servidor do endereço (o número aparece no ícone certo)', async () => {
+    const { dono, ana, abrir } = await preparar();
+    await app!.inject({ method: 'POST', url: '/api/comunidades', headers: auth(dono.token), payload: { nome: 'Família' } });
+    const codigo = ((await app!.inject({ method: 'GET', url: '/c/2/api/admin/convite', headers: auth(dono.token) })).json() as { codigo: string }).codigo;
+    await app!.inject({ method: 'POST', url: '/api/comunidades/entrar', headers: auth(ana.token), payload: { codigo } });
+    const familia = await abrir(dono.token, 2);
+    if ('erro' in familia) throw new Error(familia.erro);
+    const geralFamilia = familia.ola.canais.find((c) => c.tipo === 'texto')!.id;
+    for (const t of ['um', 'dois', 'três']) await pedir(familia.s, 'mensagem:enviar', { destino: { canalId: geralFamilia }, texto: t });
+    const naoLidas = async (caminho: string) => (await app!.inject({ method: 'GET', url: `${caminho}/api/nao-lidas`, headers: auth(ana.token) })).json();
+    expect(await naoLidas('/c/2')).toEqual({ total: 3 });
+    expect(await naoLidas('')).toEqual({ total: 0 });
+
+    // DM do caio (só no principal): conta lá; na Família só se ele for amigo da ana (amizade vale em todos).
+    const caio = (await cadastrar(app!, 'caio')).json() as { token: string; usuario: { id: number } };
+    const doCaio = await abrir(caio.token);
+    const daAna = await abrir(ana.token);
+    if ('erro' in doCaio || 'erro' in daAna) throw new Error('handshake');
+    const dm = ((await pedir(doCaio.s, 'dm:abrir', { usuarioId: ana.usuario.id })).valor as { id: number }).id;
+    await pedir(doCaio.s, 'mensagem:enviar', { destino: { dmId: dm }, texto: 'oi' });
+    expect(await naoLidas('')).toEqual({ total: 1 });
+    expect(await naoLidas('/c/2')).toEqual({ total: 3 });
+    await pedir(doCaio.s, 'amizade:pedir', { usuarioId: ana.usuario.id });
+    await pedir(daAna.s, 'amizade:aceitar', { usuarioId: caio.usuario.id });
+    expect(await naoLidas('/c/2')).toEqual({ total: 4 });
+  });
+
   it('cargo vale por servidor; cadastro pelo convite de um servidor entra só nele; sair e excluir', async () => {
     const { dono, ana, abrir } = await preparar();
     await app!.inject({ method: 'POST', url: '/api/comunidades', headers: auth(dono.token), payload: { nome: 'Família' } });

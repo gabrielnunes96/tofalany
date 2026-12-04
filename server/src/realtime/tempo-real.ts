@@ -31,8 +31,8 @@ import { audiosDaConta } from '../dominio/audios-loja.js';
 import { conviteDa, donoDa, existeComunidade, idsDosMembros, membroDe, membroNaComunidade, nomeComunidade, iconeComunidade, afkDa, ehSalaAfk } from '../dominio/comunidades.js';
 import { baseDoServidor, montarLinkConvite } from '../dominio/convite.js';
 import { listarCanais } from '../dominio/canais.js';
-import { listarDms } from '../dominio/dms.js';
-import { contarNaoLidas } from '../dominio/leituras.js';
+import { listarDmsNaComunidade } from '../dominio/dms.js';
+import { naoLidasDaComunidade } from '../dominio/leituras.js';
 import { listarSons } from '../dominio/sons.js';
 import { registrarEventosCanais } from './canais.js';
 import { entregarMensagemDm, registrarEventosMensagens } from './mensagens.js';
@@ -385,8 +385,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
     // Conversas diretas com quem está neste servidor ou é amigo (amizade vale em todos os servidores).
     const amizades = listarAmizades(banco, eu.id);
     const amigos = new Set(amizades.filter((a) => a.situacao === 'amigo').map((a) => a.usuarioId));
-    const dms = listarDms(banco, eu.id).filter((d) => ids.has(d.outroId) || amigos.has(d.outroId));
-    const chaves = new Set([...canais.map((c) => `c:${c.id}`), ...dms.map((d) => `d:${d.id}`)]);
+    const dms = listarDmsNaComunidade(banco, eu.id, comunidadeId);
     const ola: OlaPayload = {
       servidor: {
         nome: nomeComunidade(banco, comunidadeId, config.nomeServidor) ?? config.nomeServidor,
@@ -402,7 +401,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       funcoes: listarFuncoes(banco, comunidadeId),
       canais,
       dms,
-      naoLidas: Object.fromEntries(Object.entries(contarNaoLidas(banco, eu.id)).filter(([k]) => chaves.has(k))),
+      naoLidas: naoLidasDaComunidade(banco, eu.id, comunidadeId, { canais, dms }),
       sons: listarSons(banco, comunidadeId),
       voz: voz.estados().filter((e) => daqui.has(e.canalVozId)),
       presencas: {},
