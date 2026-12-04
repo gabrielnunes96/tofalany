@@ -1627,6 +1627,12 @@ function TelaDoServidor({
       },
     );
   const renomearCanal = (id: number, nome: string) => pedir((c) => c.pedir('canal:renomear', { id, nome }), acoes.salvarCanal);
+  /** reordenar-canais (RF-1, RF-2): a resposta já traz a lista do tipo na ordem nova. */
+  const moverCanal = (id: number, posicao: number) =>
+    pedir(
+      (c) => c.pedir('canal:mover', { id, posicao }),
+      (lista) => lista[0] && acoes.aplicarOrdemCanais(lista[0].tipo, lista),
+    );
   const enviarMensagem = (destino: Destino, texto: string, anexos: string[], opcoes?: OpcoesEnvio) =>
     pedir((c) => c.pedir('mensagem:enviar', { destino, texto, anexos, ...opcoes }), acoes.adicionarMensagem);
   /** Backlog v2, item 14: /tocar, /pular e /parar no chat viram comando do bot (não vão como mensagem). */
@@ -2211,6 +2217,7 @@ function TelaDoServidor({
                 aoMenuPessoa={abrirMenuPessoa}
                 afkCanalId={afkServidor?.canalId ?? null}
                 aoMover={permissoes.has('mover_membros') ? (alvo, canal) => void moverPessoa(alvo, canal) : undefined}
+                aoMoverCanal={permissoes.has('gerenciar_canais') && recursos.reordenarCanais ? moverCanal : undefined}
                 nomeServidor={nomeServidor ?? servidorUrl}
                 canais={canais}
                 canalAtivo={vistaAtual === 'canal' && dmAtiva === null ? canalAtivo : null}
