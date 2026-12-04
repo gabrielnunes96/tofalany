@@ -411,7 +411,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       conhecidos: conhecidosDe(banco, eu.id, comunidadeId),
       loja: estadoLoja(banco, eu.id),
       audiosLoja: audiosDaConta(banco, eu.id),
-      recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true },
+      recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true },
     };
     registrarEventosCanais(io, socket, banco, armazem, voz, (e) => app.log.error(e));
     voz.registrar(socket);

@@ -2,7 +2,7 @@ import { temPermissao } from '../dominio/funcoes.js';
 import { validarNomeCanal, type TipoCanal } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
 import { ErroHttp } from '../erros.js';
-import { buscarCanal, comunidadeDoCanal, criarCanal, removerCanal, renomearCanal } from '../dominio/canais.js';
+import { buscarCanal, comunidadeDoCanal, criarCanal, moverCanal, removerCanal, renomearCanal } from '../dominio/canais.js';
 import { salaComunidade } from './salas.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
 import { comAck } from './acoes.js';
@@ -17,6 +17,12 @@ function lerNome(dados: unknown): string {
   const nome = validarNomeCanal(ehObjeto(dados) && typeof dados.nome === 'string' ? dados.nome : '');
   if (!nome.ok) throw new ErroHttp(400, 'dados_invalidos', nome.erro);
   return nome.valor;
+}
+
+function lerPosicao(dados: unknown): number {
+  const posicao = ehObjeto(dados) ? dados.posicao : undefined;
+  if (typeof posicao !== 'number' || !Number.isInteger(posicao) || posicao < 1) throw new ErroHttp(400, 'dados_invalidos', 'Posição inválida.');
+  return posicao;
 }
 
 function lerId(dados: unknown): number {
@@ -72,6 +78,34 @@ export function registrarEventosCanais(
       })();
       daqui().emit('canal:renomeado', canal);
       return canal;
+    }),
+  );
+
+  // reordenar-canais (RN-1, RN-3, RN-7): só com Gerenciar canais; a lista inteira do tipo vai para todos do servidor.
+  socket.on(
+    'canal:mover',
+    comAck(registrarErro, (dados: unknown) => {
+      const id = lerId(dados);
+      const posicao = lerPosicao(dados);
+      const { canal, canais } = banco.transaction(() => {
+        if (!temPermissao(banco, usuarioId, 'gerenciar_canais', comunidadeId)) {
+          throw new ErroHttp(403, 'sem_permissao', 'Seu cargo não permite reordenar canais.');
+        }
+        const canal = canalDaqui(id);
+        if (!canal) throw new ErroHttp(404, 'nao_encontrado', 'Canal não encontrado.');
+        const r = moverCanal(banco, id, posicao);
+        if (r.anterior !== r.nova) {
+          registrarAuditoria(banco, {
+            tipo: 'canal_movido',
+            atorId: usuarioId,
+            canal,
+            detalhes: { tipoCanal: canal.tipo, posicaoAnterior: r.anterior, posicaoNova: r.nova },
+          });
+        }
+        return { canal, canais: r.canais };
+      })();
+      daqui().emit('canal:reordenados', { tipo: canal.tipo, canais });
+      return canais;
     }),
   );
 

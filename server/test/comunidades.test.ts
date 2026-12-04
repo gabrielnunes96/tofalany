@@ -162,6 +162,8 @@ describe('vários servidores na mesma instalação', () => {
     expect(vistosPelaAna).toEqual(['avisos']);
     // Mandar mensagem num canal de outro servidor por esta conexão: como se não existisse.
     expect(await pedir(principal.s, 'mensagem:enviar', { destino: { canalId: criado.id }, texto: 'oi' })).toEqual({ ok: false, erro: 'Canal não encontrado.' });
+    // reordenar-canais (CA-6): mover um canal de outro servidor por esta conexão também não existe.
+    expect(await pedir(principal.s, 'canal:mover', { id: criado.id, posicao: 1 })).toEqual({ ok: false, erro: 'Canal não encontrado.' });
     const salaFamilia = familia.ola.canais.find((c) => c.tipo === 'voz')!.id;
     expect(await pedir(daAna.s, 'voz:estado', { canalVozId: salaFamilia, mudo: false, surdo: false, camera: false })).toEqual({ ok: false, erro: 'Canal não encontrado.' });
   });
