@@ -76,9 +76,9 @@
         "CA-4"
       ],
       "validacao": "vitest client: menu do canal do meio tem as duas opções e chama aoMoverCanal(id, 1); primeiro sem 'para cima', último sem 'para baixo'; sem permissão, sem menu; e2e canais.spec: Mover para cima pelo menu.",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "cb55ed9"
     }
   ]
 }
