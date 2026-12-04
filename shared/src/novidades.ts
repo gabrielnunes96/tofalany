@@ -9,6 +9,14 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.20.0': {
+    itens: [
+      { titulo: 'Organizar os canais', texto: 'arraste as salas de voz e os canais de texto para mudar a ordem, ou use o clique direito: Mover para cima e Mover para baixo. A ordem vale para todos. Só quem pode gerenciar canais.' },
+      { titulo: 'Tela cheia da transmissão', texto: 'agora ocupa a tela inteira direto, sem precisar passar pelo modo teatro.' },
+      { titulo: 'Não lidas no servidor certo', texto: 'o número de mensagens novas aparece no ícone do servidor onde elas chegaram.' },
+      { titulo: 'Aviso da voz', texto: 'o aviso acima do seu nome some sozinho em alguns segundos e tem o botão para fechar.' },
+    ],
+  },
   '0.19.0': {
     itens: [
       { titulo: 'Chamar como um telefone', texto: 'o chamado toca por 15 segundos. Quem é chamado pode Entrar ou Recusar, e quem chama vê "Chamando…" com Cancelar. Só dá para chamar quem está online ou ausente.' },
