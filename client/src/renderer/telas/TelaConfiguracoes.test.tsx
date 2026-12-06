@@ -284,3 +284,35 @@ describe('Aparência', () => {
     expect(screen.getByRole('button', { name: 'Voltar as câmeras ao lugar' })).toBeTruthy();
   });
 });
+
+describe('Abrir em Atividade já aberta (pocoes-e-bonus, CA-5)', () => {
+  it('a chave nova remonta Configurações na seção Atividade, mesmo aberta em outra seção', () => {
+    const deps: DependenciasConfiguracoes = {
+      listarDispositivos: vi.fn(async () => []),
+      aoMudarDispositivos: () => () => undefined,
+      abrirMicrofone: vi.fn(),
+      criarMedidor: vi.fn(),
+    } as unknown as DependenciasConfiguracoes;
+    const tela = (chave: number, secao: 'aparencia' | 'atividade') => (
+      <TelaConfiguracoes
+        key={chave}
+        audio={AUDIO_PADRAO}
+        aoMudarAudio={vi.fn()}
+        atalhos={ATALHOS_PADRAO}
+        aoMudarAtalhos={vi.fn()}
+        atividade={{ jogos: false, musica: false }}
+        aoMudarAtividade={vi.fn()}
+        aoVoltar={() => undefined}
+        secaoInicial={secao}
+        deps={deps}
+      />
+    );
+    const { rerender } = render(tela(0, 'aparencia'));
+    expect(screen.queryByLabelText(/Mostrar o jogo que estou/)).toBeNull();
+    // Sem chave nova, a seção inicial é lida só na primeira renderização.
+    rerender(tela(0, 'atividade'));
+    expect(screen.queryByLabelText(/Mostrar o jogo que estou/)).toBeNull();
+    rerender(tela(1, 'atividade'));
+    expect(screen.getByLabelText(/Mostrar o jogo que estou/)).toBeTruthy();
+  });
+});

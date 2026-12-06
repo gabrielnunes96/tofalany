@@ -92,7 +92,8 @@ export function estadoLoja(banco: Banco, usuarioId: number, agora: number = Date
   if (usadasHoje(banco, usuarioId, 'caos', agora) >= cfg.pocoes.limiteDiaCaos) bloqueios.caos = true;
   if (usadasHoje(banco, usuarioId, 'roubada', agora) >= cfg.pocoes.limiteDiaRoubada) bloqueios.roubada = true;
   if (bloqueios.caos || bloqueios.roubada) estado.bloqueiosHoje = bloqueios;
-  if (extra.jogoDetectado) estado.jogoDetectado = true;
+  // Sempre o booleano: o app distingue "sem jogo" (false, mostra o aviso da transmissão) de servidor antigo (ausente).
+  estado.jogoDetectado = extra.jogoDetectado;
   return estado;
 }
 

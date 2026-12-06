@@ -79,7 +79,7 @@ export interface LojaEstadoDto {
   sequencia?: { dias: number; bonusPct: number };
   /** pocoes-e-bonus (RN-2, RN-5): bônus que valem neste instante. */
   bonusAgora?: { transmissao: boolean; juntos: boolean };
-  /** pocoes-e-bonus (RN-4): o servidor recebe um jogo na atividade da conta (vale também para quem está invisível). */
+  /** pocoes-e-bonus (RN-4): o servidor recebe um jogo na atividade da conta (vale também para quem está invisível). Servidor com poções manda sempre; ausente = servidor antigo. */
   jogoDetectado?: boolean;
   /** pocoes-e-bonus (RN-14, RN-17): poções com limite diário já usadas hoje. */
   bloqueiosHoje?: { caos?: true; roubada?: true };

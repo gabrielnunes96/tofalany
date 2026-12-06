@@ -227,7 +227,7 @@ describe('bônus no servidor de verdade (minuto de 200 ms)', () => {
     expect(estadoLoja(app!.banco, 3).saldo).toBeLessThan(estadoLoja(app!.banco, 2).saldo);
     // Fechar o jogo tira o bônus e o jogo detectado do painel; parar a transmissão também tira.
     ana.emit('presenca:atividade', { atividade: null });
-    await vi.waitFor(() => expect(estados.at(-1)).not.toHaveProperty('jogoDetectado'), { timeout: 2000, interval: 10 });
+    await vi.waitFor(() => expect(estados.at(-1)?.jogoDetectado).toBe(false), { timeout: 2000, interval: 10 });
     await vi.waitFor(() => expect(estados.at(-1)?.bonusAgora).toBeUndefined(), { timeout: 2000, interval: 10 });
     await pedir(ana, 'tela:parar', { canalVozId: sala });
   });

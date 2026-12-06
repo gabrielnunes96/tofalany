@@ -66,6 +66,7 @@ import { conectarTempoReal, type ConexaoTempoReal } from '../servicos/tempo-real
 import { criarApi, ErroApiCliente } from '../servicos/api';
 import { registrarSaidaVoz } from '../servicos/saida-voz';
 import { AvisoVoz } from '../componentes/AvisoVoz';
+import { AvisoTransmissaoBonus } from '../componentes/AvisoTransmissaoBonus';
 import { AvisoRoubo, IndicadoresPontos, textoRoubado } from '../componentes/IndicadoresPontos';
 import { PainelFixadas } from '../componentes/PainelFixadas';
 import { criarFiltroRepeticao, deveTocar, somAoAbrir, somAoFechar, sonsAoMudarEspectadores, type SomTransmissao } from '../estado/sons-transmissao';
@@ -446,6 +447,8 @@ function TelaDoServidor({
   const [buscaPedida, setBuscaPedida] = useState({ termo: '', vez: 0 });
   /** Janela de configurações aberta (e em qual seção); null = fechada. */
   const [configAberta, setConfigAberta] = useState<SecaoConfig | null>(null);
+  // pocoes-e-bonus (CA-5): a chave remonta Configurações para abrir em Atividade mesmo se já estava aberta em outra seção.
+  const [configChave, setConfigChave] = useState(0);
   async function sairDoServidor() {
     if (!window.confirm(`Sair do servidor ${nomeServidor ?? ''}? Para voltar, você vai precisar de um convite.`)) return;
     try {
@@ -2392,6 +2395,15 @@ function TelaDoServidor({
                 </section>
               )}
               {minhaVoz !== null && avisoVoz && <AvisoVoz texto={avisoVoz} aoFechar={() => setAvisoVoz(null)} />}
+              <AvisoTransmissaoBonus
+                transmitindo={minhaTela}
+                jogosLigado={prefAtividade.jogos}
+                jogoDetectado={pontos?.jogoDetectado}
+                aoAbrirAtividade={() => {
+                  setConfigChave((n) => n + 1);
+                  setConfigAberta('atividade');
+                }}
+              />
               {chamado && (
                 <div className="aviso-chamado" role="alert">
                   <span>
@@ -2780,6 +2792,7 @@ function TelaDoServidor({
             {/* Configurações numa janela sobre o app (seções à esquerda); fecha com Esc ou no X. */}
             {configAberta && !oculta && (
               <TelaConfiguracoes
+                key={configChave}
                 audio={audio}
                 aoMudarAudio={mudarAudio}
                 aoTestarSom={testarSom}
