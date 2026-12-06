@@ -40,7 +40,7 @@ Na loja entram cinco poções: impulso, grupo, caos, escudo e roubada.
   - seguir o aviso de transmissão até Configurações → Atividade;
   - comprar o caos;
   - roubar alguém e ver o aviso no outro app.
-- **Notas da 0.21.0:** o texto precisa de aprovação antes de gerar a versão. A troca do número da versão fica para esse momento.
+- **Notas da 0.21.0:** texto aprovado em 06/12/2026. A troca do número da versão fica para a geração da versão.
 - **Risco aceito (T5):** é o app que informa ao servidor que a pessoa está na voz. Dá para entrar num canal só para escolher quem roubar, mas a entrada aparece para todos e o aviso mostra quem roubou.
 
 ### Implantação

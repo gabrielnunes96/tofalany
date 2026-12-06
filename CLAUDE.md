@@ -22,3 +22,9 @@ Mídia (voz/vídeo/tela) passa pelo LiveKit, nunca pelo servidor Node.
 - E2E do app empacotado (`e2e/empacotado.spec.ts`) só roda depois de `npm run build` e `npm run dist:linux`; é pulado se o pacote for mais velho que `out/`.
 - E2E de voz: o microfone falso do Chromium é um apito que o RNNoise abafa; os testes de fala desligam a supressão. O indicador de fala do LiveKit é lento sob carga (voz.spec repete uma vez).
 - Máquina de dev é Linux: build .exe a partir do Linux precisa de wine (ou CI/Windows).
+- `npm run test:e2e` regrava os prints de `docs/demandas/*/prints` das demandas antigas; antes de commitar, volte os .png que não são da demanda (`git checkout -- '*.png'`).
+- Teste de componente no `client` precisa de `// @vitest-environment jsdom` na primeira linha (sem isso: "document is not defined").
+- Campo novo e opcional num DTO (compatibilidade com app/servidor antigo): o servidor novo manda sempre, inclusive `false`; ausente = servidor antigo. Omitir o `false` faz o app não distinguir os dois casos (bug pego na T8 de pocoes-e-bonus).
+- `TelaConfiguracoes` lê `secaoInicial` só na primeira renderização: para abrir numa seção com ela já aberta, troque a `key` (veja `configChave` em `TelaPrincipal.tsx`).
+- Notas da versão (`shared/src/novidades.ts`) podem entrar antes do bump: só aparecem para quem tem aquela versão ou mais nova. Sem números que a configuração do servidor muda (preço, multiplicador, faixa).
+- `gh pr edit` falha neste repositório (Projects classic descontinuado); para mudar a descrição do PR use `gh api -X PATCH repos/gabrielnunes96/tofalany/pulls/N -F body=@arquivo`.
