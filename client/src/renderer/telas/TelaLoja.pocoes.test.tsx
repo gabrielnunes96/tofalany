@@ -107,3 +107,53 @@ describe('TelaLoja: poções (pocoes-e-bonus)', () => {
     expect(textoResultadoPocao('caos', { valor: 0, escudoProtegeu: true }, 300)).toContain('escudo te protegeu');
   });
 });
+
+describe('TelaLoja: frascos das poções (pocoes-animadas)', () => {
+  it('CA-1 e CA-10: cada card de poção tem o seu frasco; os outros itens da loja não têm', async () => {
+    montar(estado({ saldo: 5000 }));
+    for (const [nome, tipo] of [
+      ['Poção de impulso', 'impulso'],
+      ['Poção de grupo', 'grupo'],
+      ['Poção do caos', 'caos'],
+      ['Escudo', 'escudo'],
+      ['Poção do Larápio', 'roubada'],
+    ] as const) {
+      const frascos = (await cartao(nome)).querySelectorAll('svg.frasco');
+      expect(frascos.length).toBe(1);
+      expect(frascos[0]!.getAttribute('data-frasco')).toBe(tipo);
+    }
+    expect(document.querySelectorAll('.loja-pocoes svg.frasco').length).toBe(5);
+    expect(document.querySelectorAll('svg.frasco').length).toBe(5);
+  });
+
+  it('CA-5: o diálogo de compra mostra o frasco da poção, grande', async () => {
+    montar(estado({ saldo: 5000 }));
+    fireEvent.click(within(await cartao('Poção do caos')).getByRole('button', { name: 'Comprar por 800 pontos' }));
+    const frasco = screen.getByRole('dialog', { name: 'Confirmar compra' }).querySelector('svg.frasco');
+    expect(frasco?.getAttribute('data-frasco')).toBe('caos');
+    expect(frasco?.classList.contains('frasco-grande')).toBe(true);
+  });
+
+  it('CA-6: o aviso do resultado do caos traz o frasco do caos junto do texto', async () => {
+    montar(estado({ saldo: 3800 }), { resposta: { estado: estado({ saldo: 3500 }), resultado: { valor: -300 } } });
+    fireEvent.click(within(await cartao('Poção do caos')).getByRole('button', { name: 'Comprar por 800 pontos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar' }));
+    const status = await screen.findByRole('status');
+    expect(status.querySelector('svg.frasco')?.getAttribute('data-frasco')).toBe('caos');
+    expect(status.textContent).toBe('O caos levou 300 pontos. Saldo: 3.500 pontos.');
+  });
+
+  it('CA-10: comprar um tema não mostra frasco no diálogo nem no aviso', async () => {
+    montar(estado({ saldo: 5000 }));
+    fireEvent.click(await cartao('Cinzas do Trono').then((c) => within(c).getByRole('button', { name: 'Comprar por 600 pontos' })));
+    expect(screen.getByRole('dialog', { name: 'Confirmar compra' }).querySelector('svg.frasco')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar' }));
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toBe('Cinzas do Trono é seu.');
+    expect(status.querySelector('svg.frasco')).toBeNull();
+  });
+
+  it('CA-11: o extrato da compra usa o nome Poção do Larápio', () => {
+    expect(descreverMovimento({ id: 1, tipo: 'compra', item: 'pocao:roubada', valor: -400, em: 0 })).toBe('Poção do Larápio');
+  });
+});

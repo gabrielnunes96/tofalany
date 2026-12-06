@@ -1238,9 +1238,10 @@ button.saldo-pontos .loja-estrela { width: 11px; height: 11px; }
    Ciclo comum: 8 s. Toda duração é 8 s ou 4 s (ondas sempre 8 s), e o GIF fecha o laço em 8 s.
    ====================================================================== */
 .frasco { display: block; height: 140px; width: auto; overflow: visible; flex: none; }
-.frasco-card { height: 104px; margin: 0 auto var(--e-2); }
+.frasco-card { height: 104px; margin: 0 auto; }
 .frasco-grande { height: 150px; margin: 0 auto var(--e-3); }
 .frasco-mini { height: 44px; }
+.loja-aviso-pocao { display: flex; align-items: center; gap: var(--e-2); }
 /* Fora da tela (IntersectionObserver): tudo pausa, sem custo de quadro. */
 .frasco-pausado, .frasco-pausado * { animation-play-state: paused !important; }
 .frasco * { transform-box: fill-box; transform-origin: center; }
