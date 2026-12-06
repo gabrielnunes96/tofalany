@@ -9,6 +9,16 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.21.0': {
+    chamada: 'Poções e bônus de pontos',
+    itens: [
+      { titulo: 'Bônus transmitindo jogo', texto: 'transmitir a tela enquanto joga dá pontos a mais. Para valer, ligue "Mostrar o jogo que estou jogando" em Configurações, Atividade. Com a opção desligada, o aviso da transmissão tem um botão que leva direto para lá.' },
+      { titulo: 'Jogando juntos', texto: 'duas ou mais pessoas no mesmo canal com o mesmo jogo aberto ganham pontos a mais.' },
+      { titulo: 'Sequência de dias', texto: 'cada dia seguido em que você passa um tempo na voz com alguém aumenta o bônus do dia seguinte, até um limite.' },
+      { titulo: 'Poções na loja', texto: 'impulso multiplica os seus pontos por um tempo de call; grupo dá pontos a mais para todo mundo que estiver no canal com você; caos sorteia se você ganha ou perde pontos; escudo fica guardado até o próximo caos e anula a perda se o resultado for ruim; roubada tira pontos de alguém do seu canal, e a pessoa fica sabendo quem foi. Caos e roubada têm limite por dia.' },
+      { titulo: 'No seu painel', texto: 'abaixo do saldo aparecem as poções e os bônus que valem agora, a sequência e o escudo guardado. O extrato da loja mostra o caos e os roubos.' },
+    ],
+  },
   '0.20.0': {
     itens: [
       { titulo: 'Organizar os canais', texto: 'arraste as salas de voz e os canais de texto para mudar a ordem, ou use o clique direito: Mover para cima e Mover para baixo. A ordem vale para todos. Só quem pode gerenciar canais.' },

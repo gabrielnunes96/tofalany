@@ -26,6 +26,16 @@ describe('JanelaNovidades', () => {
     expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 
+  it('CA-34 (pocoes-e-bonus): a 0.21.0 explica bônus e poções sem faixas de sorteio', () => {
+    render(<JanelaNovidades notas={NOVIDADES['0.21.0']!} versao="0.21.0" aoFechar={() => undefined} />);
+    const texto = screen.getByRole('dialog').textContent ?? '';
+    for (const t of ['Bônus transmitindo jogo', 'Mostrar o jogo que estou jogando', 'Jogando juntos', 'Sequência de dias', 'Poções na loja', 'escudo', 'roubada'])
+      expect(texto).toContain(t);
+    // Nenhum número nas notas: preços, multiplicadores e faixas mudam pela configuração do servidor.
+    const notas = NOVIDADES['0.21.0']!;
+    for (const t of [notas.chamada ?? '', ...notas.itens.flatMap((i) => [i.titulo, i.texto])]) expect(t).not.toMatch(/\d|\bmil\b|entre .+ e /i);
+  });
+
   it('sem chamada, o título é "Novidades da versão"', () => {
     render(<JanelaNovidades notas={{ itens: [{ titulo: 'A', texto: 'b' }] }} versao="0.14.0" aoFechar={() => undefined} />);
     expect(screen.getByRole('heading', { name: 'Novidades da versão 0.14.0' })).toBeTruthy();
