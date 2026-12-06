@@ -2696,7 +2696,16 @@ function TelaDoServidor({
                   // Áudios da loja: da instalação, pelo servidor principal (audios-na-loja, A8).
                   <TelaAudiosLoja api={apiPrincipal as Parameters<typeof TelaAudiosLoja>[0]['api']} servidorUrl={separarComunidade(servidorUrl).base} aoVoltar={voltar} />
                 ) : vistaAtual === 'loja' && pontos ? (
-                  <TelaLoja estado={pontos} api={api} servidorUrl={servidorUrl} temaAtual={tema} aoUsarTema={mudarTema} aoComprar={acoes.definirPontos} aoVoltar={voltar} />
+                  <TelaLoja
+                    estado={pontos}
+                    api={api}
+                    servidorUrl={servidorUrl}
+                    temaAtual={tema}
+                    aoUsarTema={mudarTema}
+                    aoComprar={acoes.definirPontos}
+                    aoVoltar={voltar}
+                    comPocoes={!!recursos.pocoes}
+                  />
                 ) : vistaAtual === 'sons' ? (
                   <TelaSons sons={sons} servidorUrl={servidorUrl} api={api} aoSalvar={acoes.salvarSom} aoRemover={acoes.tirarSom} aoVoltar={voltar} />
                 ) : vistaAtual === 'convite' ? (
