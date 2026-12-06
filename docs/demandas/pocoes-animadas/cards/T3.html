@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-animadas, T3: o frasco aparece nos cards da seção Poções, maior em "Confirmar compra" e no aviso de resultado (RF-1 a RF-3; CA-1, CA-5, CA-6, CA-10).</p>
+<h3>Padrão</h3>
+<p>Mesma TelaLoja e mesmo aviso <code>aviso-ok</code> com <code>role="status"</code>; o frasco é decoração (<code>aria-hidden</code>).</p>
+
+<h3>Implementação (06/12/2026, commit 38db5b1)</h3>
+<ul>
+  <li><b>TelaLoja.tsx:</b> frasco no card (tamanho card), no diálogo de poção (grande) e no aviso (mini); o estado <code>aviso</code> passa a ser <code>{ texto, pocao? }</code>.</li>
+  <li><b>base.css:</b> <code>.loja-aviso-pocao</code> (frasco e texto lado a lado); o frasco do card usa só o <code>gap</code> do card.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>TelaLoja.pocoes.test.tsx</code> (+5): um frasco por poção e nenhum fora das poções (CA-1, CA-10), frasco grande no diálogo (CA-5), frasco do caos no aviso com o mesmo texto (CA-6), compra de tema sem frasco (CA-10), extrato com o nome novo (CA-11).</p>
+
+<h3>Revisão</h3>
+<p>Revisor: sem achados graves. Aplicados: margem dupla abaixo do frasco do card, poção de grupo no laço de CA-1, teste de tema sem frasco. Mantido: o teste do extrato (CA-11) ficou aqui, junto dos outros testes da tela.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1210 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T6</td></tr>
+</table>

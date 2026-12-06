@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-animadas, T1: componente FrascoPocao com os cinco frascos animados (RN-1 a RN-6; CA-1, CA-2, CA-4, CA-7, CA-9).</p>
+<h3>Padrão</h3>
+<p>SVG desenhado no próprio app (sem dependência nova), convertido do protótipo aprovado (<code>prototipo/pocoes.html</code>); CSS em <code>base.css</code> junto da loja.</p>
+
+<h3>Implementação (06/12/2026, commit 3baa7d2)</h3>
+<ul>
+  <li><b>componentes/FrascoPocao.tsx:</b> <code>FrascoPocao({ tipo, tamanho })</code> com tamanhos card, grande e mini; ids únicos por <code>useId</code>; <code>aria-hidden</code>; IntersectionObserver aplica <code>frasco-pausado</code> fora da tela.</li>
+  <li><b>estilos/base.css:</b> regras <code>.frasco-*</code> e keyframes (só transform e opacity, ciclo de 8 s); com "reduzir movimento" tudo para e as gotas extras do caos somem.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>FrascoPocao.test.tsx</code> (7): cinco frascos diferentes (CA-1), cores do caos (CA-2), aria-hidden (CA-7), ids únicos com url(#) resolvendo no próprio svg, pausa fora da tela com observe/disconnect (CA-9), bloco de reduced-motion no CSS (CA-4). Suíte completa: 1205 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: conversão fiel ao protótipo. Aplicados: teste do CSS de reduced-motion, observe/disconnect no teste de CA-9, classe <code>lenta</code> redundante removida. Mantido: o giro do brilho do escudo herda o transform-box como no protótipo aprovado (confere nos prints da T6); uma raiz React só, sem colisão de useId.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1205 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T6</td></tr>
+</table>
