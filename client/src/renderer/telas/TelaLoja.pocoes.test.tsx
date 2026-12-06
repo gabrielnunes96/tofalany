@@ -49,7 +49,7 @@ describe('TelaLoja: poções (pocoes-e-bonus)', () => {
     montar(estado({ saldo: 5000, escudo: true, bloqueiosHoje: { caos: true, roubada: true } }));
     for (const [nome, motivo] of [
       ['Poção do caos', 'Já usada hoje'],
-      ['Poção roubada', 'Já usada hoje'],
+      ['Poção do Larápio', 'Já usada hoje'],
       ['Escudo', 'Você já tem um escudo'],
     ]) {
       const b = within(await cartao(nome!)).getByRole('button', { name: motivo });
@@ -72,7 +72,7 @@ describe('TelaLoja: poções (pocoes-e-bonus)', () => {
 
   it('CA-26: a roubada mostra quem foi roubado e quanto', async () => {
     montar(estado({ saldo: 1000 }), { resposta: { estado: estado({ saldo: 830 }), resultado: { valor: 230, vitima: { id: 3, nome: 'Beto' } } } });
-    fireEvent.click(within(await cartao('Poção roubada')).getByRole('button', { name: 'Comprar por 400 pontos' }));
+    fireEvent.click(within(await cartao('Poção do Larápio')).getByRole('button', { name: 'Comprar por 400 pontos' }));
     fireEvent.click(screen.getByRole('button', { name: 'Comprar' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Você roubou 230 pontos de Beto!'));
   });
