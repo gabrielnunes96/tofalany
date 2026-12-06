@@ -1232,6 +1232,156 @@ button.saldo-pontos .loja-estrela { width: 11px; height: 11px; }
 .loja-extrato li.ganho strong { color: var(--cor-sucesso); }
 .loja-extrato li.compra strong { color: var(--cor-texto-suave); }
 @media (prefers-reduced-motion: reduce) { .loja-amostra::after, .loja-saldo .loja-estrela, .loja-previa { animation: none; } }
+/* pocoes-animadas: frascos das poções (componentes/FrascoPocao.tsx), do protótipo aprovado em docs/demandas/pocoes-animadas/prototipo. */
+/* ======================================================================
+   Frascos. Tudo o que é do frasco tem prefixo "frasco-" (vira componente React depois).
+   Ciclo comum: 8 s. Toda duração é 8 s ou 4 s (ondas sempre 8 s), e o GIF fecha o laço em 8 s.
+   ====================================================================== */
+.frasco { display: block; height: 140px; width: auto; overflow: visible; flex: none; }
+.frasco-card { height: 104px; margin: 0 auto var(--e-2); }
+.frasco-grande { height: 150px; margin: 0 auto var(--e-3); }
+.frasco-mini { height: 44px; }
+/* Fora da tela (IntersectionObserver): tudo pausa, sem custo de quadro. */
+.frasco-pausado, .frasco-pausado * { animation-play-state: paused !important; }
+.frasco * { transform-box: fill-box; transform-origin: center; }
+
+/* Giro de vitrine: uma marca na superfície do vidro dá a volta no eixo vertical.
+   x = R·sen(θ), largura = cos(θ); some quando passa para trás (θ entre 90° e 270°).
+   --r é o raio do frasco na altura da marca. Marca do verso: mesmo giro, meio ciclo depois. */
+.frasco-marca { animation: frasco-volta 8s linear infinite; }
+.frasco-marca-verso { opacity: 0; animation: frasco-volta 8s linear -4s infinite; }
+@keyframes frasco-volta {
+  0%     { transform: translateX(0) scaleX(1); opacity: 1; }
+  6.25%  { transform: translateX(calc(var(--r) * 0.383)) scaleX(0.924); opacity: 0.95; }
+  12.5%  { transform: translateX(calc(var(--r) * 0.707)) scaleX(0.707); opacity: 0.8; }
+  18.75% { transform: translateX(calc(var(--r) * 0.924)) scaleX(0.383); opacity: 0.45; }
+  25%    { transform: translateX(var(--r)) scaleX(0.05); opacity: 0; }
+  75%    { transform: translateX(calc(var(--r) * -1)) scaleX(0.05); opacity: 0; }
+  81.25% { transform: translateX(calc(var(--r) * -0.924)) scaleX(0.383); opacity: 0.45; }
+  87.5%  { transform: translateX(calc(var(--r) * -0.707)) scaleX(0.707); opacity: 0.8; }
+  93.75% { transform: translateX(calc(var(--r) * -0.383)) scaleX(0.924); opacity: 0.95; }
+  100%   { transform: translateX(0) scaleX(1); opacity: 1; }
+}
+/* Reflexo principal: a luz é fixa, ele só balança um pouco com o giro (dá volume sem parecer que a luz mudou). */
+.frasco-reflexo { animation: frasco-reflexo 8s ease-in-out infinite; }
+@keyframes frasco-reflexo { 50% { transform: translateX(3px); opacity: 0.7; } }
+/* Superfície do líquido: onda que corre um comprimento de onda (--onda) por ciclo. */
+.frasco-onda { animation: frasco-onda 8s linear infinite; }
+@keyframes frasco-onda { to { transform: translateX(var(--onda)); } }
+/* Brilho interno que respira. */
+.frasco-pulso { animation: frasco-pulso 4s ease-in-out infinite; }
+@keyframes frasco-pulso { 50% { opacity: 0.45; } }
+
+/* Impulso: bolhas sobem, faíscas estalam. */
+.frasco-bolha { opacity: 0; animation: frasco-bolha 4s cubic-bezier(0.4, 0, 0.8, 0.6) infinite; }
+.frasco-bolha.devagar { animation-duration: 8s; }
+@keyframes frasco-bolha {
+  0%   { transform: translateY(0) scale(0.5); opacity: 0; }
+  12%  { opacity: 0.9; }
+  85%  { opacity: 0.9; }
+  100% { transform: translateY(var(--sobe)) scale(1.1); opacity: 0; }
+}
+.frasco-faisca { opacity: 0; animation: frasco-faisca 4s ease-out infinite; }
+@keyframes frasco-faisca {
+  0%   { transform: translateY(2px) scale(0) rotate(0deg); opacity: 0; }
+  12%  { transform: translateY(0) scale(1) rotate(45deg); opacity: 1; }
+  30%  { transform: translateY(-4px) scale(0) rotate(90deg); opacity: 0; }
+  100% { transform: translateY(-4px) scale(0); opacity: 0; }
+}
+
+/* Grupo: as bolinhas giram juntas em volta do centro. */
+.frasco-roda { animation: frasco-roda 8s linear infinite; transform-box: view-box; transform-origin: 50px 104px; }
+@keyframes frasco-roda { to { transform: rotate(360deg); } }
+.frasco-roda circle { animation: frasco-respira 4s ease-in-out infinite; }
+.frasco-roda circle:nth-child(2n) { animation-delay: -2s; }
+@keyframes frasco-respira { 50% { transform: scale(0.8); } }
+
+/* Caos: gotas grossas escorrem do gargalo, a gosma do topo incha, uma bolha estoura devagar. */
+.frasco-gota { transform-origin: top; animation: frasco-gota 8s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+@keyframes frasco-gota {
+  0%   { transform: scaleY(0.72); }
+  72%  { transform: scaleY(1); }
+  84%  { transform: scaleY(0.86); }
+  100% { transform: scaleY(0.72); }
+}
+.frasco-pingo { opacity: 0; animation: frasco-pingo 8s ease-in infinite; }
+@keyframes frasco-pingo {
+  0%, 66% { transform: translateY(0) scale(0.6); opacity: 0; }
+  72%      { transform: translateY(0) scale(1); opacity: 1; }
+  100%     { transform: translateY(16px) scale(0.8, 1.25); opacity: 0; }
+}
+.frasco-gosma { transform-origin: bottom; animation: frasco-gosma 8s ease-in-out infinite; }
+@keyframes frasco-gosma { 50% { transform: scale(1.04, 1.12); } }
+.frasco-borbulha { opacity: 0; animation: frasco-borbulha 8s ease-in-out infinite; }
+@keyframes frasco-borbulha {
+  0%, 30% { transform: scale(0); opacity: 0; }
+  40%     { opacity: 1; }
+  70%     { transform: scale(1); opacity: 1; }
+  74%     { transform: scale(1.25); opacity: 0; }
+  100%    { transform: scale(0); opacity: 0; }
+}
+
+/* Escudo: frasco chato, então o corpo inteiro estreita de lado (|cos θ|, nunca menos que a espessura). */
+.frasco-achata { animation: frasco-achata 8s linear infinite; transform-box: view-box; transform-origin: 50px 84px; }
+@keyframes frasco-achata {
+  0%, 50%, 100%  { transform: scaleX(1); }
+  6.25%, 43.75%, 56.25%, 93.75% { transform: scaleX(0.924); }
+  12.5%, 37.5%, 62.5%, 87.5%    { transform: scaleX(0.707); }
+  18.75%, 31.25%, 68.75%, 81.25% { transform: scaleX(0.4); }
+  25%, 75% { transform: scaleX(0.2); }
+}
+.frasco-quina { opacity: 0; animation: frasco-quina 8s linear infinite; }
+@keyframes frasco-quina {
+  0%, 50%, 100% { opacity: 0; }
+  12.5%, 37.5%, 62.5%, 87.5% { opacity: 0.15; }
+  25%, 75% { opacity: 0.55; }
+}
+.frasco-frente { animation: frasco-frente 8s linear infinite; }
+@keyframes frasco-frente {
+  0%, 100% { opacity: 1; }
+  12.5%, 87.5% { opacity: 0.8; }
+  18.75%, 81.25% { opacity: 0.3; }
+  25%, 75% { opacity: 0; }
+}
+.frasco-varre { animation: frasco-varre 4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes frasco-varre {
+  0%   { transform: translateX(0); }
+  55%  { transform: translateX(120px); }
+  100% { transform: translateX(120px); }
+}
+
+/* Larápio: fumaça sai da boca do saco; a moeda aparece, gira e some num estalo. */
+.frasco-fumaca { opacity: 0; animation: frasco-fumaca 4s ease-out infinite; }
+@keyframes frasco-fumaca {
+  0%   { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  18%  { opacity: 0.95; }
+  100% { transform: translate(var(--dx), -24px) scale(1.7); opacity: 0; }
+}
+.frasco-moeda { animation: frasco-moeda 8s ease-in-out infinite; }
+@keyframes frasco-moeda {
+  0%, 6%   { transform: translateY(5px) scale(0.4); opacity: 0; }
+  18%      { transform: translateY(0) scale(1); opacity: 1; }
+  64%      { transform: translateY(-2px) scale(1); opacity: 1; }
+  72%, 100% { transform: translateY(-6px) scale(0.2); opacity: 0; }
+}
+.frasco-moeda-giro { animation: frasco-moeda-giro 4s linear infinite; }
+@keyframes frasco-moeda-giro {
+  0%, 100% { transform: scaleX(1); }
+  25%, 75% { transform: scaleX(0.12); }
+  50% { transform: scaleX(-1); }
+}
+.frasco-estalo { opacity: 0; animation: frasco-estalo 8s ease-out infinite; }
+@keyframes frasco-estalo {
+  0%, 66% { transform: scale(0.3); opacity: 0; }
+  72%     { transform: scale(1); opacity: 1; }
+  84%, 100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* Movimento reduzido: frasco parado, de frente, sem efeitos. O estado sem animação já é "de frente". */
+@media (prefers-reduced-motion: reduce) {
+  .frasco * { animation: none !important; }
+  .frasco-gota-extra { display: none; } /* parado, as quatro gotas ficariam umas sobre as outras de frente */
+}
 @media (max-width: 520px) { .loja-extrato li { grid-template-columns: 1fr auto; } .loja-extrato time { grid-column: 1 / -1; } }
 .loja-previa { max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
 .tela-loja:has(.loja-previa) { padding-bottom: 96px; }
