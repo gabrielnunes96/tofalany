@@ -40,4 +40,10 @@ describe('JanelaNovidades', () => {
     render(<JanelaNovidades notas={{ itens: [{ titulo: 'A', texto: 'b' }] }} versao="0.14.0" aoFechar={() => undefined} />);
     expect(screen.getByRole('heading', { name: 'Novidades da versão 0.14.0' })).toBeTruthy();
   });
+
+  it('pocoes-animadas (T6): a 0.22.0 fala das poções animadas, do Larápio e do aviso de versão nova, sem números', () => {
+    const notas = NOVIDADES['0.22.0']!;
+    expect(notas.itens.map((i) => i.titulo)).toEqual(['Poções animadas', 'Poção do Larápio', 'Versão nova mais rápido', 'Reabrir depois de atualizar']);
+    for (const t of notas.itens.flatMap((i) => [i.titulo, i.texto])) expect(t).not.toMatch(/\d/);
+  });
 });
