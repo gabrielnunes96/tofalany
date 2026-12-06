@@ -1,5 +1,5 @@
 import { listarFuncoes } from '../dominio/funcoes.js';
-import { creditar, estadoLoja } from '../dominio/loja.js';
+import { compradoresGrupo, creditarVoz, estadoLoja } from '../dominio/loja.js';
 import { criarPontos } from './pontos.js';
 import type { FastifyInstance } from 'fastify';
 import { Server, type Socket } from 'socket.io';
@@ -20,6 +20,7 @@ import {
   lerAtividade,
   type AtividadeDto,
   type MensagemDto,
+  type LojaEstadoDto,
 } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
 import type { Config } from '../config.js';
@@ -102,6 +103,10 @@ export interface TempoReal {
   fecharComunidade(comunidadeId: number): void;
   /** Pontos e loja: manda o saldo e os itens atuais para todas as conexões da conta. */
   avisarLoja(usuarioId: number): void;
+  /** Estado da loja com o que vale agora (poções, bônus, jogo detectado: pocoes-e-bonus RF-6). */
+  estadoLoja(usuarioId: number): LojaEstadoDto;
+  /** pocoes-e-bonus (RN-18): avisa todas as conexões da vítima de quem roubou e quanto. */
+  avisarRoubo(vitimaId: number, roubo: { deId: number; deNome: string; valor: number }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou; cada conexão recebe a da sua conta. */
   avisarAudiosLoja(): void;
 }
@@ -180,8 +185,14 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
   const atividadeVisivel = (id: number) => (escolhas.get(id) === 'invisivel' ? undefined : atividades.get(id));
   function definirAtividade(id: number, a: AtividadeDto | null) {
     const antes = JSON.stringify(atividadeVisivel(id) ?? null);
+    const jogoAntes = atividades.get(id)?.jogo;
     if (a) atividades.set(id, a);
     else atividades.delete(id);
+    // pocoes-e-bonus: o jogo muda o bônus (RN-2, RN-5) e o aviso de transmissão sem jogo (RN-4).
+    if (atividades.get(id)?.jogo !== jogoAntes && banco.open) {
+      pontos.atualizar();
+      io.to(salaUsuario(id)).emit('loja:estado', estadoDe(id));
+    }
     const depois = atividadeVisivel(id) ?? null;
     if (JSON.stringify(depois) !== antes) emitirAtividade(id, depois);
   }
@@ -310,14 +321,26 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
     aoEntrar: (u, c) => chamar.entrouNaVoz(u, c),
     aoMudar: () => pontos.atualizar(),
   });
-  const tela = criarTela(io, banco, voz, (e) => app.log.error(e));
+  const tela = criarTela(io, banco, voz, (e) => app.log.error(e), () => pontos.atualizar());
+  /** Estado da loja com o que vale agora para a conta (pocoes-e-bonus RF-6, RN-4). */
+  function estadoDe(usuarioId: number): LojaEstadoDto {
+    return estadoLoja(banco, usuarioId, Date.now(), { cfg: config.pontos, conta: pontos.contexto(usuarioId), jogoDetectado: !!atividades.get(usuarioId)?.jogo });
+  }
   const pontos = criarPontos({
     // mover-e-afk (RN-14): tempo na sala de AFK não conta pontos.
-    participantes: () => voz.participantes().filter((p) => !ehSalaAfk(banco, p.canalVozId)),
+    participantes: () =>
+      voz
+        .participantes()
+        .filter((p) => !ehSalaAfk(banco, p.canalVozId))
+        .map((p) => ({ ...p, jogo: atividades.get(p.usuarioId)?.jogo, transmitindo: tela.transmitindo(p.usuarioId, p.canalVozId) })),
     minutoMs: config.pontos.minutoMs,
-    porMinuto: config.pontos.porMinuto,
-    creditar: (u, n, movimentoId) => creditar(banco, u, n, movimentoId),
-    avisar: (u) => io.to(salaUsuario(u)).emit('loja:estado', estadoLoja(banco, u)),
+    bonus: config.pontos.bonus,
+    grupos: () => ({ compradores: compradoresGrupo(banco), milesimos: config.pontos.pocoes.grupoMilesimos }),
+    creditar: (u, minutos, movimentoId, ctx) => creditarVoz(banco, u, { minutos, ...ctx }, movimentoId, config.pontos),
+    avisar: (u) => {
+      // O aviso de bônus mudado chega depois (setImmediate): o servidor pode ter fechado.
+      if (banco.open) io.to(salaUsuario(u)).emit('loja:estado', estadoDe(u));
+    },
     registrarErro: (e) => app.log.error(e),
   });
   const soundboard = criarSoundboard(io, banco, voz, (e) => app.log.error(e));
@@ -409,9 +432,9 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       musica: musica.estados().filter((m) => daqui.has(m.canalVozId)),
       amizades,
       conhecidos: conhecidosDe(banco, eu.id, comunidadeId),
-      loja: estadoLoja(banco, eu.id),
+      loja: estadoDe(eu.id),
       audiosLoja: audiosDaConta(banco, eu.id),
-      recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true },
+      recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true, pocoes: true },
     };
     registrarEventosCanais(io, socket, banco, armazem, voz, (e) => app.log.error(e));
     voz.registrar(socket);
@@ -519,8 +542,14 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
         if (u !== undefined) s.emit('loja:audios', audiosDaConta(banco, u));
       }
     },
+    estadoLoja: (usuarioId) => estadoDe(usuarioId),
+    avisarRoubo(vitimaId, roubo) {
+      io.to(salaUsuario(vitimaId)).emit('pontos:roubado', roubo);
+    },
     avisarLoja(usuarioId) {
-      io.to(salaUsuario(usuarioId)).emit('loja:estado', estadoLoja(banco, usuarioId));
+      // pocoes-e-bonus: uma poção de grupo comprada muda o que vale para o canal; o contador avisa quem mudou.
+      pontos.atualizar();
+      io.to(salaUsuario(usuarioId)).emit('loja:estado', estadoDe(usuarioId));
     },
     revogarToken(tokenHash, motivo) {
       for (const s of io.of('/').sockets.values()) if (s.data.tokenHash === tokenHash) derrubar(s, motivo);

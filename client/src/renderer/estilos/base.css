@@ -1190,6 +1190,9 @@ button.saldo-pontos {
 }
 button.saldo-pontos:hover:not(:disabled) { background: color-mix(in srgb, var(--cor-acento) 22%, transparent); box-shadow: none; }
 button.saldo-pontos .loja-estrela { width: 11px; height: 11px; }
+.indicadores-pontos { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.indicadores-pontos li { padding: 1px 7px; border-radius: 999px; font-size: var(--texto-xs); color: var(--cor-texto-suave);
+  background: var(--cor-acento-suave); border: 1px solid color-mix(in srgb, var(--cor-acento) 20%, transparent); }
 
 .tela-loja h2 { margin: var(--e-5) 0 var(--e-1); font-size: var(--texto-xl); }
 .tela-loja h2 + .suave { margin: 0 0 var(--e-3); }

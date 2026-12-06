@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T8: aviso de transmissão sem bônus que leva a Configurações → Atividade (RF-2, RN-4; CA-5, CA-6). Pedido explícito do usuário: "Lembra de fazer isso, porque senão vai dar merda".</p>
+<h3>Padrão</h3>
+<p>Aviso abaixo dos controles da voz (mesmo estilo do <code>AvisoVoz</code>); Configurações aberta por <code>setConfigAberta</code>.</p>
+
+<h3>Implementação (06/12/2026, commit 8f16e93)</h3>
+<ul>
+  <li><b>componentes/AvisoTransmissaoBonus.tsx:</b> transmitindo e sem jogo detectado → com a opção desligada, aviso com "Abrir configurações"; com a opção ligada, aviso sem botão; jogo detectado, sem transmissão ou servidor antigo → nada.</li>
+  <li><b>TelaPrincipal.tsx:</b> o botão abre Configurações em Atividade; uma chave remonta Configurações quando ela já estava aberta em outra seção (a seção inicial só é lida na primeira renderização).</li>
+  <li><b>server dominio/loja.ts:</b> <code>jogoDetectado</code> vai sempre como booleano no estado da loja (antes ia só quando verdadeiro, e o app não conseguia mostrar o aviso).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>AvisoTransmissaoBonus.test.tsx</code> (3): CA-5, CA-6, sem transmissão/servidor antigo. <code>TelaConfiguracoes.test.tsx</code>: chave nova abre em Atividade mesmo já aberta. <code>pocoes-bonus.test.ts</code> e <code>loja.test.ts</code>: <code>jogoDetectado: false</code> sem jogo. Suíte completa: 1193 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: grave — o servidor omitia <code>jogoDetectado</code> sem jogo, então o aviso nunca apareceria (corrigido no servidor). Menor — a ligação do botão em <code>TelaPrincipal</code> não tem teste integrado; fica para o E2E da T10 e a validação manual da T11.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / test</td><td>ok</td><td>1193 testes</td></tr>
+  <tr><td>Transmitir sem jogo no app</td><td>pendente</td><td>T11 (manual)</td></tr>
+</table>

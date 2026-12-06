@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T4: compra de impulso, grupo, caos e escudo (RN-9, RN-10, RN-12 a RN-15, RN-19 a RN-21; CA-15, CA-18 a CA-25, CA-30, CA-31).</p>
+<h3>Padrão</h3>
+<p>Compra numa transação só, com débito condicional (<code>WHERE saldo &gt;= ?</code>), como <code>comprar</code> da pontos-e-loja; rota com <code>daConta</code>, limitador e schema sem propriedades extras.</p>
+
+<h3>Implementação (06/12/2026, commit a900e29)</h3>
+<ul>
+  <li><b>Rota/contrato:</b> <code>POST /api/loja/pocao</code> com <code>{ tipo }</code> → <code>{ estado, resultado? }</code>; erros 400 item_invalido (a roubada entra na T5), 409 saldo_insuficiente / limite_diario / escudo_guardado, 429.</li>
+  <li><b>dominio/loja.ts:</b> <code>comprarPocao</code> em <code>transaction().immediate()</code>: limite do dia → débito → efeito → extrato. Impulso e grupo somam 120 min (upsert); escudo com <code>escudo = 0</code> na condição; caos com <code>randomInt</code> (injetável), escudo sempre gasto, perda limitada ao saldo. <code>usadasHoje</code> conta pelo extrato no dia de Brasília. <code>bloqueiosHoje</code> no estado. Extrato com <code>nomeOutraPessoa</code> e <code>escudo</code>.</li>
+  <li><b>Administrador:</b> compra poções normalmente; "tudo liberado" segue só para tema, vale e áudio.</li>
+  <li><b>Auditoria/log:</b> <code>loja_compra</code> com item, preço e resultado; o sorteio bruto só no log do servidor.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>server/test/pocoes-compra.test.ts</code> (14): impulso e recompra 20→140 (CA-15), grupo, caos nos extremos (CA-18), perda limitada (CA-19), 10.000 sorteios reais e 300 compras (CA-20), virada do dia (CA-21), duas chamadas juntas (CA-22), escudo (CA-23 a CA-25), admin (CA-30), configuração (CA-31), 400/401 e auditoria. Suíte completa: 1166 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: teste da faixa instável (podia sair 2000) trocado por checagem de chaves; laço de compras passou a testar algo real; evitado -0; nome do teste de concorrência ajustado (o SQLite síncrono serializa; a garantia é a transação imediata).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / test</td><td>ok</td><td>1166 testes</td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T10</td></tr>
+</table>

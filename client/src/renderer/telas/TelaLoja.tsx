@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ITENS_POCAO,
   ITENS_TEMA,
   NOMES_RARIDADE,
   QUALIDADES_VALE,
@@ -14,13 +15,17 @@ import {
   type QualidadeVale,
   type Tema,
   type TemaLoja,
+  type TipoPocao,
+  type ResultadoPocaoDto,
 } from '@tofalando/shared';
 import type { ClienteApi } from '../servicos/api';
 
 interface Props {
   /** Saldo e itens da conta (chega no ola e a cada crédito ou compra). */
   estado: LojaEstadoDto;
-  api: Pick<ClienteApi, 'loja' | 'comprarNaLoja' | 'extratoLoja'>;
+  api: Pick<ClienteApi, 'loja' | 'comprarNaLoja' | 'extratoLoja' | 'comprarPocao'>;
+  /** pocoes-e-bonus: o servidor vende poções (ola.recursos.pocoes). */
+  comPocoes?: boolean;
   /** Base dos arquivos (prévia dos áudios). */
   servidorUrl?: string;
   /** Tema em uso (a prévia volta para ele). */
@@ -51,10 +56,37 @@ const formatoData = new Intl.DateTimeFormat('pt-BR', {
 });
 const pontos = (n: number) => `${n.toLocaleString('pt-BR')} ${Math.abs(n) === 1 ? 'ponto' : 'pontos'}`;
 
+const nomePocao = (id: string) => ITENS_POCAO.find((p) => p.id === id)?.nome ?? 'Poção';
+
+/** O que se confirma: um item da loja ou uma poção. */
+type Compra = ItemLoja | { tipo: 'pocao'; pocao: TipoPocao };
+
+/** Texto do resultado de uma poção na compra (nunca a faixa do sorteio). */
+export function textoResultadoPocao(tipo: TipoPocao, r: ResultadoPocaoDto | undefined, saldo: number): string {
+  if (tipo === 'caos' && r) {
+    if (r.escudoProtegeu) return `O caos ia tirar pontos, mas o escudo te protegeu. Saldo: ${pontos(saldo)}.`;
+    if (r.valor > 0) return `O caos te deu +${pontos(r.valor)}! Saldo: ${pontos(saldo)}.`;
+    if (r.valor < 0) return `O caos levou ${pontos(-r.valor)}. Saldo: ${pontos(saldo)}.`;
+    return `O caos não mexeu no seu saldo. Saldo: ${pontos(saldo)}.`;
+  }
+  if (tipo === 'roubada' && r?.vitima) return r.valor > 0 ? `Você roubou ${pontos(r.valor)} de ${r.vitima.nome}!` : `${r.vitima.nome} não tinha nada para roubar.`;
+  if (tipo === 'impulso') return 'Poção de impulso ativa: seus pontos em voz rendem mais.';
+  if (tipo === 'grupo') return 'Poção de grupo ativa: todo mundo no seu canal ganha mais.';
+  if (tipo === 'escudo') return 'Escudo guardado para a próxima poção do caos.';
+  return 'Poção usada.';
+}
+
 /** Texto de uma linha do extrato. */
-function descreverMovimento(m: MovimentoDto): string {
+export function descreverMovimento(m: MovimentoDto): string {
   if (m.tipo === 'ganho') return 'Tempo em voz';
+  if (m.tipo === 'caos') return m.escudo ? 'Poção do caos (o escudo protegeu)' : 'Poção do caos';
+  if (m.tipo === 'roubo') {
+    const outra = m.nomeOutraPessoa ?? 'alguém';
+    if (m.valor === 0) return m.nomeOutraPessoa && m.item === null ? `Roubo sem pontos (${outra})` : 'Roubo sem pontos';
+    return m.valor > 0 ? `Roubou de ${outra}` : `${outra} roubou de você`;
+  }
   const [tipo, id] = (m.item ?? '').split(':');
+  if (tipo === 'pocao') return nomePocao(id ?? '');
   if (tipo === 'tema') return `Tema ${nomeTema(id as TemaLoja)}`;
   if (tipo === 'vale') return `Vale de ${VALE_DIAS} dias: ${NOME_VALE[id as QualidadeVale] ?? id}`;
   if (tipo === 'audio') return m.nomeItem ? `Áudio: ${m.nomeItem}` : 'Áudio';
@@ -65,13 +97,13 @@ function descreverMovimento(m: MovimentoDto): string {
  * Pontos e loja: temas (para sempre) e vales de transmissão (7 dias, somam), com prévia do tema, confirmação e
  * extrato. Os preços vêm do servidor; o saldo também (o app nunca calcula pontos).
  */
-export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema, aoComprar, aoVoltar }: Props) {
+export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema, aoComprar, aoVoltar, comPocoes = false }: Props) {
   const [catalogo, setCatalogo] = useState<CatalogoLojaDto | null>(null);
   const [tentativa, setTentativa] = useState(0);
   const [erroCatalogo, setErroCatalogo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [confirmando, setConfirmando] = useState<ItemLoja | null>(null);
+  const [confirmando, setConfirmando] = useState<Compra | null>(null);
   const [comprando, setComprando] = useState(false);
   const [previa, setPrevia] = useState<TemaLoja | null>(null);
   const [extrato, setExtrato] = useState<MovimentoDto[] | null>(null);
@@ -115,8 +147,12 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
     }, SOM_DURACAO_MAX_MS);
   }
   const audioDe = (id: number) => catalogo?.audios?.find((a) => a.id === id);
-  const nomeItem = (item: ItemLoja) =>
-    item.tipo === 'tema' ? `o tema ${nomeTema(item.tema)}` : item.tipo === 'vale' ? `o vale ${NOME_VALE[item.qualidade]}` : (() => {
+  const nomeItem = (item: Compra) =>
+    item.tipo === 'pocao'
+      ? item.pocao === 'escudo'
+        ? 'o escudo'
+        : `a ${nomePocao(item.pocao).toLowerCase()}`
+      : item.tipo === 'tema' ? `o tema ${nomeTema(item.tema)}` : item.tipo === 'vale' ? `o vale ${NOME_VALE[item.qualidade]}` : (() => {
           const a = audioDe(item.audioId);
           return a ? `o áudio ${a.nome} (${NOMES_RARIDADE[a.raridade]})` : 'o áudio';
         })();
@@ -165,9 +201,11 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
     };
   }, [previa, temaAtual]);
 
-  const precoDe = (item: ItemLoja): number | undefined =>
+  const precoDe = (item: Compra): number | undefined =>
     catalogo
-      ? item.tipo === 'tema'
+      ? item.tipo === 'pocao'
+        ? catalogo.precos.pocoes?.[item.pocao]
+        : item.tipo === 'tema'
         ? catalogo.precos.tema
         : item.tipo === 'vale'
           ? catalogo.precos.vales[item.qualidade]
@@ -182,7 +220,16 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
     const item = confirmando;
     setComprando(true);
     setErro(null);
+    setAviso(null);
     try {
+      if (item.tipo === 'pocao') {
+        if (!api.comprarPocao) throw new Error('Este servidor não vende poções.');
+        const r = await api.comprarPocao(item.pocao);
+        aoComprar(r.estado);
+        setAviso(textoResultadoPocao(item.pocao, r.resultado, r.estado.saldo));
+        fecharConfirmacao();
+        return;
+      }
       const novo = await api.comprarNaLoja(item);
       aoComprar(novo);
       setAviso(item.tipo === 'tema' ? `${nomeTema(item.tema)} é seu.` : item.tipo === 'vale' ? `${NOME_VALE[item.qualidade]} liberado.` : `${audioDe(item.audioId)?.nome ?? 'O áudio'} é seu. Toque em Meus sons, no soundboard.`);
@@ -201,21 +248,31 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
     origem.current?.focus();
   }
 
-  function botaoComprar(item: ItemLoja) {
+  /** pocoes-e-bonus (RF-3): por que a poção não pode ser comprada agora (fora o saldo). */
+  const bloqueioPocao = (p: TipoPocao): string | null =>
+    (p === 'caos' && estado.bloqueiosHoje?.caos) || (p === 'roubada' && estado.bloqueiosHoje?.roubada)
+      ? 'Já usada hoje'
+      : p === 'escudo' && estado.escudo
+        ? 'Você já tem um escudo'
+        : null;
+
+  function botaoComprar(item: Compra) {
     const preco = precoDe(item);
     if (preco === undefined) return null;
     const falta = preco - estado.saldo;
+    const bloqueio = item.tipo === 'pocao' ? bloqueioPocao(item.pocao) : null;
+    const motivo = bloqueio ?? (falta > 0 ? `Faltam ${pontos(falta)}` : null);
     return (
       <button
         type="button"
-        disabled={falta > 0}
-        title={falta > 0 ? `Faltam ${pontos(falta)}` : undefined}
+        disabled={motivo !== null}
+        title={motivo ?? undefined}
         onClick={(e) => {
           origem.current = e.currentTarget;
           setConfirmando(item);
         }}
       >
-        {falta > 0 ? `Faltam ${pontos(falta)}` : `Comprar por ${pontos(preco)}`}
+        {motivo ?? `Comprar por ${pontos(preco)}`}
       </button>
     );
   }
@@ -262,6 +319,15 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
           <li>Sozinho na sala, ou só com o ToOuvini, não conta.</li>
           <li>Se a sua conexão cair, a contagem para até você voltar.</li>
           <li>Os pontos aparecem no seu painel, ao lado da estrela, assim que entram.</li>
+          {comPocoes && (
+            <>
+              <li>
+                Transmitir a tela jogando rende mais: para o jogo contar, ligue <strong>Mostrar o jogo que estou jogando</strong> em Configurações, Atividade.
+              </li>
+              <li>Jogar o mesmo jogo que alguém do canal também rende mais.</li>
+              <li>Entrar em voz em dias seguidos aumenta o ganho a cada dia, até um limite.</li>
+            </>
+          )}
         </ul>
       </section>
       {erro && (
@@ -363,6 +429,24 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
               );
             })}
           </ul>
+
+          {comPocoes && catalogo.precos.pocoes && (
+            <>
+              <h2>Poções</h2>
+              <p className="suave">Cada poção vale na hora da compra.</p>
+              <ul className="loja-grade loja-pocoes">
+                {ITENS_POCAO.map((p) => (
+                  <li key={p.id} className={`loja-item pocao-${p.id}`}>
+                    <div className="loja-item-texto">
+                      <h3>{p.nome}</h3>
+                      <p className="suave">{p.descricao}</p>
+                    </div>
+                    <div className="linha-botoes">{botaoComprar({ tipo: 'pocao', pocao: p.id })}</div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
           {catalogo.audios && (
             <>
@@ -472,7 +556,7 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
               <button type="button" className="secundario" autoFocus onClick={fecharConfirmacao} disabled={comprando}>
                 Cancelar
               </button>
-              <button type="button" onClick={() => void confirmar()} disabled={comprando} data-item={chaveItem(confirmando)}>
+              <button type="button" onClick={() => void confirmar()} disabled={comprando} data-item={confirmando.tipo === 'pocao' ? `pocao:${confirmando.pocao}` : chaveItem(confirmando)}>
                 {comprando ? 'Comprando…' : 'Comprar'}
               </button>
             </div>

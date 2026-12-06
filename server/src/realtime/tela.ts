@@ -18,7 +18,8 @@ import type { Voz } from './voz.js';
  */
 const chaveTela = (canalVozId: number, usuarioId: number) => `${canalVozId}:${usuarioId}`;
 
-export function criarTela(io: ServidorTempoReal, banco: Banco, voz: Pick<Voz, 'presenca'>, registrarErro: (e: unknown) => void) {
+/** pocoes-e-bonus: `aoMudar` avisa o contador de pontos quando uma transmissão começa ou acaba (bônus de RN-2). */
+export function criarTela(io: ServidorTempoReal, banco: Banco, voz: Pick<Voz, 'presenca'>, registrarErro: (e: unknown) => void, aoMudar: () => void = () => {}) {
   /** Transmissões ativas por canal e pessoa (`canal:usuário`). */
   const ativas = new Map<string, TransmissaoDto>();
   /**
@@ -72,12 +73,15 @@ export function criarTela(io: ServidorTempoReal, banco: Banco, voz: Pick<Voz, 'p
     porVale.delete(chave);
     // Servidor fechando: nada a gravar nem a avisar.
     if (!banco.open) return;
+    aoMudar();
     auditar('tela_parou', t, motivo);
     paraCanal(canalVozId).emit('tela:parada', { canalVozId, usuarioId: t.usuarioId });
   }
 
   return {
     transmissoes: () => [...ativas.values()],
+    /** pocoes-e-bonus (RN-2): a conta transmite a tela neste canal. */
+    transmitindo: (usuarioId: number, canalVozId: number) => ativas.has(chaveTela(canalVozId, usuarioId)),
     registrar(socket: SocketTofalando) {
       const usuarioId = socket.data.usuarioId;
       socket.on(
@@ -103,6 +107,7 @@ export function criarTela(io: ServidorTempoReal, banco: Banco, voz: Pick<Voz, 'p
           const t: TransmissaoDto = { canalVozId, usuarioId, qualidade: qualidade as QualidadeTela, espectadores: [] };
           ativas.set(chaveTela(canalVozId, usuarioId), t);
           if (pedidaPorVale) porVale.add(chaveTela(canalVozId, usuarioId));
+          aoMudar();
           auditar('tela_iniciou', t);
           paraCanal(canalVozId).emit('tela:iniciada', t);
           return t;

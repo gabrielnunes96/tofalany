@@ -1,0 +1,22 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T9: novidades da versão explicando bônus e poções (RF-8; CA-34).</p>
+<h3>Padrão</h3>
+<p>Entrada nova no topo de <code>NOVIDADES</code> (<code>shared/src/novidades.ts</code>), no estilo das anteriores: título e frase em minúscula, sem emojis.</p>
+
+<h3>Implementação (06/12/2026, commit 7bb9c4f)</h3>
+<ul>
+  <li><b>0.21.0</b> "Poções e bônus de pontos": bônus transmitindo jogo (com a opção de Atividade e o botão do aviso), jogando juntos, sequência de dias, as cinco poções (com limite diário do caos e da roubada, e quem roubou aparece), painel e extrato. Sem nenhum número: preços, multiplicadores e faixas mudam pela configuração do servidor.</li>
+  <li>As notas só aparecem para quem tem a 0.21.0 instalada (<code>decidirNovidades</code> filtra versões até a instalada); o bump da versão fica para a geração da versão.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>JanelaNovidades.test.tsx</code>: CA-34 — a janela mostra os itens, e nem a chamada nem os itens têm dígito, "mil" ou "entre … e …".</p>
+
+<h3>Revisão</h3>
+<p>Revisor: frases ajustadas para bater com as regras (botão só com a opção desligada; sequência só com alguém na voz; grupo só no canal com quem comprou; escudo anula a perda e é gasto no próximo caos). Texto das notas aprovado pelo usuário em 06/12/2026.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / vitest</td><td>ok</td><td>9 testes no arquivo</td></tr>
+</table>

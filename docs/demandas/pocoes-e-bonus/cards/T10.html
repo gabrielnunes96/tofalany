@@ -1,0 +1,19 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T10: E2E e validação completa (CA-26, CA-29, CA-32).</p>
+<h3>Padrão</h3>
+<p>Mesmo arranjo de <code>client/e2e/loja.spec.ts</code>: servidor real em memória, app Electron da Ana; outras pessoas por socket.io sem app (sem LiveKit).</p>
+
+<h3>Implementação (06/12/2026, commit bf1b017)</h3>
+<ul>
+  <li><b>client/e2e/pocoes.spec.ts:</b> Ana compra impulso (painel "Impulso ×3 · 120 min"), escudo ("Escudo guardado", botão travado) e caos com faixa mínima (resultado sem faixa, escudo gasto, "Já usada hoje", extrato). Beto e a presença de voz da Ana entram no mesmo canal por socket; Beto compra a roubada; o app da Ana mostra quem roubou e quanto, o saldo cai, o extrato mostra o roubo e o aviso some sozinho.</li>
+  <li>CA-32 (reinício do servidor) segue coberto pelos testes do servidor (<code>pocoes-credito.test.ts</code>).</li>
+</ul>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td>sem erro nem aviso</td></tr>
+  <tr><td>npm test</td><td>ok</td><td>177 arquivos, 1194 testes</td></tr>
+  <tr><td>npm run test:e2e</td><td>ok</td><td>62 passaram, 4 pulados (captura de tela no Xvfb e pacote)</td></tr>
+</table>

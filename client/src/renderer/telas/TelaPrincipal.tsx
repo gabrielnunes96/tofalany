@@ -66,6 +66,8 @@ import { conectarTempoReal, type ConexaoTempoReal } from '../servicos/tempo-real
 import { criarApi, ErroApiCliente } from '../servicos/api';
 import { registrarSaidaVoz } from '../servicos/saida-voz';
 import { AvisoVoz } from '../componentes/AvisoVoz';
+import { AvisoTransmissaoBonus } from '../componentes/AvisoTransmissaoBonus';
+import { AvisoRoubo, IndicadoresPontos, textoRoubado } from '../componentes/IndicadoresPontos';
 import { PainelFixadas } from '../componentes/PainelFixadas';
 import { criarFiltroRepeticao, deveTocar, somAoAbrir, somAoFechar, sonsAoMudarEspectadores, type SomTransmissao } from '../estado/sons-transmissao';
 import { useModoCameras, voltarCamerasAoLugar } from '../servicos/modo-cameras';
@@ -334,6 +336,7 @@ function TelaDoServidor({
   const [dialogoModeracao, setDialogoModeracao] = useState<{ tipo: TipoModeracao; usuarioId: number } | null>(null);
   const [minhaVoz, setMinhaVozEstado] = useState<number | null>(null);
   const [avisoVoz, setAvisoVoz] = useState<string | null>(null);
+  const [avisoRoubo, setAvisoRoubo] = useState<{ texto: string; n: number } | null>(null);
   const [entrandoVoz, setEntrandoVoz] = useState(false);
   /** RF-31: a mídia da voz caiu e está voltando. */
   const [reconectandoVoz, setReconectandoVoz] = useState(false);
@@ -444,6 +447,8 @@ function TelaDoServidor({
   const [buscaPedida, setBuscaPedida] = useState({ termo: '', vez: 0 });
   /** Janela de configurações aberta (e em qual seção); null = fechada. */
   const [configAberta, setConfigAberta] = useState<SecaoConfig | null>(null);
+  // pocoes-e-bonus (CA-5): a chave remonta Configurações para abrir em Atividade mesmo se já estava aberta em outra seção.
+  const [configChave, setConfigChave] = useState(0);
   async function sairDoServidor() {
     if (!window.confirm(`Sair do servidor ${nomeServidor ?? ''}? Para voltar, você vai precisar de um convite.`)) return;
     try {
@@ -1261,6 +1266,7 @@ function TelaDoServidor({
       aoMusica: acoes.definirMusica,
       aoAmizades: acoes.definirAmizades,
       aoLoja: acoes.definirPontos,
+      aoRoubado: (p) => setAvisoRoubo((a) => ({ texto: textoRoubado(p), n: (a?.n ?? 0) + 1 })),
       aoAudiosLoja: acoes.definirAudiosLoja,
       // audios-na-loja (RF-5): áudio comprado tocado no meu canal; o áudio vem do servidor (posso não ter).
       aoAudioTocado: ({ audio, porUsuarioId, canalVozId }) => {
@@ -2389,6 +2395,15 @@ function TelaDoServidor({
                 </section>
               )}
               {minhaVoz !== null && avisoVoz && <AvisoVoz texto={avisoVoz} aoFechar={() => setAvisoVoz(null)} />}
+              <AvisoTransmissaoBonus
+                transmitindo={minhaTela}
+                jogosLigado={prefAtividade.jogos}
+                jogoDetectado={pontos?.jogoDetectado}
+                aoAbrirAtividade={() => {
+                  setConfigChave((n) => n + 1);
+                  setConfigAberta('atividade');
+                }}
+              />
               {chamado && (
                 <div className="aviso-chamado" role="alert">
                   <span>
@@ -2410,6 +2425,7 @@ function TelaDoServidor({
                   </button>
                 </div>
               )}
+              <AvisoRoubo aviso={avisoRoubo} aoFechar={() => setAvisoRoubo(null)} />
               {avisoChamar && (
                 <p className={avisoChamar.erro ? 'erro' : 'aviso-ok'} role="status" key={avisoChamar.n}>
                   {avisoChamar.texto}
@@ -2452,6 +2468,7 @@ function TelaDoServidor({
                         <span className="so-leitor"> pontos, abrir a loja</span>
                       </button>
                     )}
+                    {pontos && <IndicadoresPontos estado={pontos} />}
                   </div>
                   <button
                     type="button"
@@ -2696,7 +2713,16 @@ function TelaDoServidor({
                   // Áudios da loja: da instalação, pelo servidor principal (audios-na-loja, A8).
                   <TelaAudiosLoja api={apiPrincipal as Parameters<typeof TelaAudiosLoja>[0]['api']} servidorUrl={separarComunidade(servidorUrl).base} aoVoltar={voltar} />
                 ) : vistaAtual === 'loja' && pontos ? (
-                  <TelaLoja estado={pontos} api={api} servidorUrl={servidorUrl} temaAtual={tema} aoUsarTema={mudarTema} aoComprar={acoes.definirPontos} aoVoltar={voltar} />
+                  <TelaLoja
+                    estado={pontos}
+                    api={api}
+                    servidorUrl={servidorUrl}
+                    temaAtual={tema}
+                    aoUsarTema={mudarTema}
+                    aoComprar={acoes.definirPontos}
+                    aoVoltar={voltar}
+                    comPocoes={!!recursos.pocoes}
+                  />
                 ) : vistaAtual === 'sons' ? (
                   <TelaSons sons={sons} servidorUrl={servidorUrl} api={api} aoSalvar={acoes.salvarSom} aoRemover={acoes.tirarSom} aoVoltar={voltar} />
                 ) : vistaAtual === 'convite' ? (
@@ -2766,6 +2792,7 @@ function TelaDoServidor({
             {/* Configurações numa janela sobre o app (seções à esquerda); fecha com Esc ou no X. */}
             {configAberta && !oculta && (
               <TelaConfiguracoes
+                key={configChave}
                 audio={audio}
                 aoMudarAudio={mudarAudio}
                 aoTestarSom={testarSom}

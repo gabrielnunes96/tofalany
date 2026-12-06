@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T7: bônus e poções ativos no painel e aviso de roubo (RF-6, RN-18; CA-29, CA-26).</p>
+<h3>Padrão</h3>
+<p>Selo de saldo do painel do usuário (<code>saldo-pontos</code>) e aviso com tempo do <code>AvisoVoz</code>.</p>
+
+<h3>Implementação (06/12/2026, commit f864704)</h3>
+<ul>
+  <li><b>componentes/IndicadoresPontos.tsx:</b> <code>indicadoresPontos</code> (impulso e grupo com multiplicador e minutos, transmitindo jogo, jogando juntos, sequência com o bônus do dia, escudo guardado); servidor antigo sem os campos → nada. <code>AvisoRoubo</code> com estado próprio, some em 8 s e reinicia a cada roubo; <code>textoRoubado</code> com nome e valor (roubo de 0 incluído).</li>
+  <li><b>servicos/tempo-real.ts:</b> ouvinte <code>aoRoubado</code> para <code>pontos:roubado</code>.</li>
+  <li><b>TelaPrincipal.tsx / base.css:</b> indicadores abaixo do saldo; aviso de roubo dentro e fora da voz, sem apagar os avisos da voz.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>IndicadoresPontos.test.tsx</code> (7): CA-29, grupo e bônus do momento, sequência, servidor antigo, texto do roubo, aviso que some sozinho e reinicia, fechar pelo ×. <code>tempo-real.test.ts</code>: evento repassado. Suíte completa: 1189 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: o aviso de roubo usava o aviso da voz (só sumia sozinho dentro da voz e apagava erros da voz) → estado e componente próprios. Achado descartado: o ramo de roubo de 0 fica, porque o servidor emite esse caso (<code>server/src/routes/loja.ts:106</code>).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / test</td><td>ok</td><td>1189 testes</td></tr>
+  <tr><td>Painel e aviso no app</td><td>pendente</td><td>T10 (E2E) e T11 (manual)</td></tr>
+</table>

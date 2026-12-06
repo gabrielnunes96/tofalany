@@ -38,6 +38,8 @@ import type {
   MovimentoDto,
   DoisFatoresDto,
   InicioDoisFatoresDto,
+  CompraPocaoDto,
+  TipoPocao,
 } from '@tofalando/shared';
 
 type Buscar = (url: string, init?: RequestInit) => Promise<Response>;
@@ -141,6 +143,8 @@ export interface ClienteApi {
   loja(): Promise<CatalogoLojaDto>;
   comprarNaLoja(item: ItemLoja): Promise<LojaEstadoDto>;
   extratoLoja(antes?: number): Promise<{ movimentos: MovimentoDto[] }>;
+  /** pocoes-e-bonus: compra de poção (o resultado do caos e da roubada vem junto). */
+  comprarPocao?(tipo: TipoPocao): Promise<CompraPocaoDto>;
   /** celular (RN-12): aparelhos conectados da conta. */
   sessoes?(): Promise<SessaoAparelhoDto[]>;
   desconectarSessao?(id: string): Promise<void>;
@@ -291,6 +295,7 @@ export function criarApi(servidorUrl: string, token: string | null = null, busca
     loja: () => chamar('GET', '/api/loja'),
     comprarNaLoja: (item) => chamar('POST', '/api/loja/comprar', item),
     extratoLoja: (antes) => chamar('GET', `/api/loja/extrato${consulta({ antes })}`),
+    comprarPocao: (tipo) => chamar('POST', '/api/loja/pocao', { tipo }),
     sessoes: () => chamar('GET', '/api/sessoes'),
     desconectarSessao: (id) => chamar('DELETE', `/api/sessoes/${encodeURIComponent(id)}`),
     gravarPreferenciasAviso: (p) => chamar('PUT', '/api/conta/preferencias-aviso', p),

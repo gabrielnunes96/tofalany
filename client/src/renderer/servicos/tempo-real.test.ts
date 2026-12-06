@@ -41,6 +41,11 @@ describe('conectarTempoReal', () => {
     Object.assign(ouvintes, { aoLoja });
     s.disparar('loja:estado', { saldo: 42, temas: [], vales: [], tudoLiberado: false });
     expect(aoLoja).toHaveBeenCalledWith({ saldo: 42, temas: [], vales: [], tudoLiberado: false });
+    // pocoes-e-bonus: aviso de roubo.
+    const aoRoubado = vi.fn();
+    Object.assign(ouvintes, { aoRoubado });
+    s.disparar('pontos:roubado', { deId: 2, deNome: 'ana', valor: 120 });
+    expect(aoRoubado).toHaveBeenCalledWith({ deId: 2, deNome: 'ana', valor: 120 });
     // celular: chamado para a voz.
     const aoVozChamado = vi.fn();
     Object.assign(ouvintes, { aoVozChamado });

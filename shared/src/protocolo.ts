@@ -280,6 +280,9 @@ export type CodigoErro =
   | 'item_invalido'
   | 'item_ja_comprado'
   | 'tudo_liberado'
+  | 'limite_diario'
+  | 'escudo_guardado'
+  | 'sem_vitima'
   | 'codigo_2fa_necessario'
   | 'codigo_2fa_invalido'
   | 'ja_membro'
@@ -802,7 +805,7 @@ export interface OlaPayload {
   /** audios-na-loja: áudios da conta para o "Meus sons" (administrador da instalação: todos). */
   audiosLoja?: AudioLojaDto[];
   /** O que este servidor oferece além do básico (servidor antigo não manda; sem ele, o app esconde o recurso). */
-  recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean; reordenarCanais?: boolean };
+  recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean; reordenarCanais?: boolean; pocoes?: boolean };
 }
 
 /** Eventos servidor → cliente. */
@@ -810,6 +813,8 @@ export interface EventosServidor {
   ola: (payload: OlaPayload) => void;
   /** Pontos e loja: saldo ou itens da conta mudaram (crédito de voz ou compra), em todas as conexões dela. */
   'loja:estado': (estado: LojaEstadoDto) => void;
+  /** pocoes-e-bonus (RN-18): alguém do canal roubou pontos desta conta. */
+  'pontos:roubado': (payload: { deId: number; deNome: string; valor: number }) => void;
   /** audios-na-loja: a lista do "Meus sons" mudou (compra, cadastro, renomear, raridade). */
   'loja:audios': (audios: AudioLojaDto[]) => void;
   'sessao:revogada': (payload: { motivo: MotivoRevogacao; detalhe?: string | null }) => void;
