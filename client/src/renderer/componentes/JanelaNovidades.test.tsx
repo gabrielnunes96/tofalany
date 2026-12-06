@@ -46,4 +46,10 @@ describe('JanelaNovidades', () => {
     expect(notas.itens.map((i) => i.titulo)).toEqual(['Poções animadas', 'Poção do Larápio', 'Versão nova mais rápido', 'Reabrir depois de atualizar']);
     for (const t of notas.itens.flatMap((i) => [i.titulo, i.texto])) expect(t).not.toMatch(/\d/);
   });
+
+  it('explicar-bonus (T4): a 0.23.0 fala das explicações dos bônus, sem números', () => {
+    const notas = NOVIDADES['0.23.0']!;
+    expect(notas.itens.map((i) => i.titulo)).toEqual(['Bônus explicados', 'Como ganhar pontos']);
+    for (const t of notas.itens.flatMap((i) => [i.titulo, i.texto])) expect(t).not.toMatch(/\d/);
+  });
 });

@@ -1194,7 +1194,7 @@ button.saldo-pontos .loja-estrela { width: 11px; height: 11px; }
 .indicadores-pontos li { display: flex; }
 /* explicar-bonus: o item é um botão com cara de etiqueta; a dica abre para cima, na largura do painel do usuário (a coluna
    tem overflow: hidden, então ela não pode sair pela direita). */
-.indicadores-pontos .indicador { margin: 0; padding: 1px 7px; border-radius: 999px; font: inherit; font-size: var(--texto-xs); font-weight: 400; color: var(--cor-texto-suave);
+.indicadores-pontos .indicador { margin: 0; padding: 1px 7px; white-space: nowrap; line-height: 1.5; border-radius: 999px; font: inherit; font-size: var(--texto-xs); font-weight: 400; color: var(--cor-texto-suave);
   background: var(--cor-acento-suave); border: 1px solid color-mix(in srgb, var(--cor-acento) 20%, transparent); box-shadow: none; cursor: help; min-height: 0; }
 .indicadores-pontos .indicador:hover:not(:disabled), .indicadores-pontos .indicador:focus-visible { color: var(--cor-texto); border-color: color-mix(in srgb, var(--cor-acento) 55%, transparent);
   box-shadow: none; transform: none; }
