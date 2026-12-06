@@ -3,7 +3,7 @@ import type { ApiTofalando } from '../../preload/api';
 import icone from '../assets/icone.png';
 import { sairDaVozAntesDeAtualizar } from '../servicos/saida-voz';
 
-type Estado = { versao: string; modo: 'reiniciar' | 'pagina'; pedido?: boolean };
+type Estado = { versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedido?: boolean };
 
 /**
  * Backlog v2, 1d: aviso de versão nova, num canto da tela (não mexe no layout).

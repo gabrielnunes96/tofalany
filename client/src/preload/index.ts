@@ -91,7 +91,7 @@ const api: ApiTofalando = {
   atualizacao: {
     estado: () => ipcRenderer.invoke('atualizacao:estado'),
     aoMudar: (fn) => {
-      const ouvinte = (_e: IpcRendererEvent, estado: { versao: string; modo: 'reiniciar' | 'pagina'; pedido?: boolean }) => fn(estado);
+      const ouvinte = (_e: IpcRendererEvent, estado: { versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedido?: boolean } | null) => fn(estado);
       ipcRenderer.on('atualizacao:estado', ouvinte);
       return () => ipcRenderer.removeListener('atualizacao:estado', ouvinte);
     },

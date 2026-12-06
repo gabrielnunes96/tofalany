@@ -53,7 +53,7 @@ export function AtualizarAgora({
   useEffect(() => {
     const pararProgresso = atualizacao.aoProgresso((percentual) => setFase((f) => (f.tipo === 'baixando' ? { ...f, percentual } : f)));
     const pararEstado = atualizacao.aoMudar((e) => {
-      if (!e.pedido || e.modo !== 'reiniciar') return;
+      if (!e?.pedido || e.modo !== 'reiniciar') return;
       if (chamada.current) setFase({ tipo: 'perguntar', versao: e.versao });
       else void instalar(e.versao);
     });
