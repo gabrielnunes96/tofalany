@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda explicar-bonus, T1: o servidor informa ao app os números dos bônus (RF-3, RN-4, RN-6; CA-6, CA-8).</p>
+<h3>Padrão</h3>
+<p>Campo opcional no <code>ola</code>, como os <code>recursos</code>; o servidor novo manda sempre, ausente = servidor antigo.</p>
+
+<h3>Implementação (06/12/2026, commit 0a79910)</h3>
+<ul>
+  <li><b>shared:</b> <code>RegrasBonusDto</code> (transmissaoPct, juntosPct, sequenciaPctDia, sequenciaMaxPct, minutosDia) e <code>OlaPayload.regrasBonus?</code>.</li>
+  <li><b>server/realtime/tempo-real.ts:</b> o <code>ola</code> leva as cinco chaves de <code>config.pontos.bonus</code>, copiadas uma a uma (nada do caos nem do roubo).</li>
+  <li><b>client/estado/loja.ts:</b> <code>regrasBonus</code> no estado (null sem o campo).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>pocoes-bonus.test.ts</code> (+1): o <code>ola</code> com as regras padrão e com a configuração alterada, sem a faixa do caos. <code>estado/loja.test.ts</code> (+1): guarda as regras; servidor antigo fica null. Suíte completa: 1228 passando.</p>
+
+<h3>Revisão</h3>
+<p>Diff pequeno, conferido à mão: o campo é opcional, só com os cinco números, e o app antigo ignora.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1228 testes (na primeira rodada, <code>TelaAuditoria</code> falhou uma vez sob carga; passou 3 de 3 isolado e na rodada seguinte)</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+</table>

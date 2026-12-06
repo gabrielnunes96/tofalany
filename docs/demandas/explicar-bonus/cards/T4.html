@@ -1,0 +1,26 @@
+<h3>Origem</h3>
+<p>Demanda explicar-bonus, T4: notas da 0.23.0, E2E e validação completa (CA-1, CA-2, CA-4, CA-5, CA-6).</p>
+<h3>Padrão</h3>
+<p>E2E no <code>pocoes.spec.ts</code> (servidor real em memória e o app Electron), com a sequência a +7% por dia na configuração para provar que o número vem do servidor.</p>
+
+<h3>Implementação (06/12/2026, commit be036cc)</h3>
+<ul>
+  <li><b>shared/src/novidades.ts:</b> 0.23.0 com duas notas sem números: "Bônus explicados" e "Como ganhar pontos".</li>
+  <li><b>e2e/pocoes.spec.ts:</b> sequência de 3 dias até ontem; passar o mouse mostra a dica inteira, dentro da coluna, com "+7% por dia" e "Hoje: +21%"; foco pelo teclado mostra, Esc fecha; a loja mostra os mesmos números.</li>
+  <li><b>base.css:</b> a etiqueta do painel fica numa linha só (o print mostrou "Sequência 3 dias +21%" quebrado).</li>
+</ul>
+
+<h3>Testes</h3>
+<p><code>JanelaNovidades.test.tsx</code> (+1). Suíte unitária: 1241 passando. E2E: 64 passando e 4 pulados (pacote).</p>
+
+<h3>Prints</h3>
+<p><code>prints/dica-sequencia.png</code> (a dica aberta no painel) e <code>prints/como-ganhar.png</code> (a seção da loja).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1241 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>ok</td><td>64 passando, 4 pulados</td></tr>
+</table>
