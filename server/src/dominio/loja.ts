@@ -3,6 +3,7 @@
  * extrato. Tudo síncrono (better-sqlite3): cada compra é uma transação só, então duas ao mesmo tempo não deixam o
  * saldo negativo (CA-11).
  */
+import { randomInt } from 'node:crypto';
 import {
   chaveItem,
   novaValidade,
@@ -11,6 +12,8 @@ import {
   type ItemLoja,
   type LojaEstadoDto,
   type PocaoAtivaDto,
+  type ResultadoPocaoDto,
+  type TipoPocao,
   type MovimentoDto,
   type PrecosLoja,
   type QualidadeTela,
@@ -85,6 +88,10 @@ export function estadoLoja(banco: Banco, usuarioId: number, agora: number = Date
     if (seq.dias > 0 || seq.bonusPct > 0) estado.sequencia = { dias: seq.dias, bonusPct: seq.bonusPct };
   }
   if (conta.bonusAgora.transmissao || conta.bonusAgora.juntos) estado.bonusAgora = { ...conta.bonusAgora };
+  const bloqueios: NonNullable<LojaEstadoDto['bloqueiosHoje']> = {};
+  if (usadasHoje(banco, usuarioId, 'caos', agora) >= cfg.pocoes.limiteDiaCaos) bloqueios.caos = true;
+  if (usadasHoje(banco, usuarioId, 'roubada', agora) >= cfg.pocoes.limiteDiaRoubada) bloqueios.roubada = true;
+  if (bloqueios.caos || bloqueios.roubada) estado.bloqueiosHoje = bloqueios;
   if (extra.jogoDetectado) estado.jogoDetectado = true;
   return estado;
 }
@@ -205,6 +212,87 @@ export function creditarVoz(banco: Banco, usuarioId: number, ctx: ContextoCredit
   })();
 }
 
+/**
+ * pocoes-e-bonus (RN-14, RN-17): quantas poções do tipo a conta comprou hoje (dia de Brasília). O extrato é a fonte: uma
+ * linha `compra` com item `pocao:<tipo>` por compra. Olha só as últimas 27 h (o dia mais longo, com folga).
+ */
+export function usadasHoje(banco: Banco, usuarioId: number, tipo: TipoPocao, agora: number): number {
+  const hoje = diaDe(agora);
+  const linhas = banco
+    .prepare("SELECT criado_em FROM pontos_movimentos WHERE usuario_id = ? AND tipo = 'compra' AND item = ? AND criado_em > ?")
+    .all(usuarioId, `pocao:${tipo}`, agora - 27 * 60 * 60_000) as { criado_em: number }[];
+  return linhas.filter((l) => diaDe(l.criado_em) === hoje).length;
+}
+
+/** Sorteio inteiro em [min, max) (node:crypto, não previsível pelo app); injetável nos testes. */
+export type Sortear = (min: number, max: number) => number;
+export const sortearSeguro: Sortear = (min, max) => randomInt(min, max);
+
+export interface OpcoesPocao {
+  agora?: number;
+  sortear?: Sortear;
+}
+
+/**
+ * Compra de poção (pocoes-e-bonus RN-9, RN-10, RN-12 a RN-15, RN-19 a RN-21; ADR-4), numa transação só: limite do dia,
+ * débito do preço, efeito e extrato. O administrador da instalação compra como qualquer pessoa (RN-20).
+ * Devolve o preço cobrado, o resultado para o app e o sorteio bruto (só para o log do servidor).
+ */
+export function comprarPocao(
+  banco: Banco,
+  usuarioId: number,
+  tipo: Exclude<TipoPocao, 'roubada'>,
+  cfg: Config['pontos'],
+  opcoes: OpcoesPocao = {},
+): { valor: number; resultado?: ResultadoPocaoDto; sorteio?: number } {
+  const agora = opcoes.agora ?? Date.now();
+  const sortear = opcoes.sortear ?? sortearSeguro;
+  const preco = cfg.precos.pocoes[tipo];
+  return banco
+    .transaction(() => {
+      if (tipo === 'caos' && usadasHoje(banco, usuarioId, 'caos', agora) >= cfg.pocoes.limiteDiaCaos) {
+        throw new ErroHttp(409, 'limite_diario', 'Você já usou a poção do caos hoje.');
+      }
+      if (tipo === 'escudo') {
+        const r = banco.prepare('UPDATE pontos_saldos SET saldo = saldo - ?, escudo = 1, atualizado_em = ? WHERE usuario_id = ? AND saldo >= ? AND escudo = 0').run(preco, agora, usuarioId, preco);
+        if (r.changes === 0) {
+          const l = banco.prepare('SELECT saldo, escudo FROM pontos_saldos WHERE usuario_id = ?').get(usuarioId) as { saldo: number; escudo: number } | undefined;
+          if (l?.escudo) throw new ErroHttp(409, 'escudo_guardado', 'Você já tem um escudo guardado.');
+          throw new ErroHttp(409, 'saldo_insuficiente', `Faltam ${preco - (l?.saldo ?? 0)} pontos.`);
+        }
+      } else {
+        const r = banco.prepare('UPDATE pontos_saldos SET saldo = saldo - ?, atualizado_em = ? WHERE usuario_id = ? AND saldo >= ?').run(preco, agora, usuarioId, preco);
+        if (r.changes === 0) throw new ErroHttp(409, 'saldo_insuficiente', `Faltam ${preco - saldoDe(banco, usuarioId)} pontos.`);
+      }
+      const movimento = banco.prepare('INSERT INTO pontos_movimentos (usuario_id, tipo, item, valor, contraparte_id, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?)');
+      movimento.run(usuarioId, 'compra', `pocao:${tipo}`, -preco, null, agora, agora);
+
+      if (tipo === 'impulso' || tipo === 'grupo') {
+        // RN-9/RN-10: comprar com uma ativa soma o tempo.
+        banco
+          .prepare(
+            'INSERT INTO pocoes_ativas (usuario_id, tipo, minutos_restantes, atualizado_em) VALUES (?, ?, ?, ?) ON CONFLICT(usuario_id, tipo) DO UPDATE SET minutos_restantes = minutos_restantes + excluded.minutos_restantes, atualizado_em = excluded.atualizado_em',
+          )
+          .run(usuarioId, tipo, cfg.pocoes.minutos, agora);
+        return { valor: preco };
+      }
+      if (tipo === 'escudo') return { valor: preco };
+
+      // Poção do caos (RN-12, RN-13, RN-15): sorteio sobre o saldo já descontado; o escudo anula a perda e é gasto.
+      const sorteio = sortear(-cfg.pocoes.caosFaixa, cfg.pocoes.caosFaixa + 1);
+      const { saldo, escudo } = banco.prepare('SELECT saldo, escudo FROM pontos_saldos WHERE usuario_id = ?').get(usuarioId) as { saldo: number; escudo: number };
+      const protegeu = escudo === 1 && sorteio < 0;
+      // `|| 0`: com saldo 0, Math.max(-x, -0) daria -0.
+      const efetivo = Math.max(protegeu ? 0 : sorteio, -saldo) || 0;
+      banco.prepare('UPDATE pontos_saldos SET saldo = saldo + ?, escudo = 0, atualizado_em = ? WHERE usuario_id = ?').run(efetivo, agora, usuarioId);
+      movimento.run(usuarioId, 'caos', protegeu ? 'escudo' : null, efetivo, null, agora, agora);
+      const resultado: ResultadoPocaoDto = { valor: efetivo };
+      if (protegeu) resultado.escudoProtegeu = true;
+      return { valor: preco, resultado, sorteio };
+    })
+    .immediate();
+}
+
 /** Preço do item na configuração do servidor (RN-6). */
 export const precoDe = (precos: PrecosLoja, item: Exclude<ItemLoja, { tipo: 'audio' }>): number => (item.tipo === 'tema' ? precos.tema : precos.vales[item.qualidade]);
 
@@ -269,12 +357,18 @@ export function extrato(banco: Banco, usuarioId: number, opcoes: { antes?: numbe
   const limite = Number.isFinite(pedido) ? Math.min(Math.max(pedido, 1), 100) : 50;
   const antes = opcoes.antes !== undefined && Number.isInteger(opcoes.antes) ? opcoes.antes : null;
   const linhas = banco
-    .prepare('SELECT id, tipo, item, valor, atualizado_em FROM pontos_movimentos WHERE usuario_id = ? AND (? IS NULL OR id < ?) ORDER BY id DESC LIMIT ?')
-    .all(usuarioId, antes, antes, limite) as { id: number; tipo: 'ganho' | 'compra'; item: string | null; valor: number; atualizado_em: number }[];
+    .prepare(
+      `SELECT m.id, m.tipo, m.item, m.valor, m.atualizado_em, u.nome_exibicao AS outra FROM pontos_movimentos m LEFT JOIN usuarios u ON u.id = m.contraparte_id
+       WHERE m.usuario_id = ? AND (? IS NULL OR m.id < ?) ORDER BY m.id DESC LIMIT ?`,
+    )
+    .all(usuarioId, antes, antes, limite) as { id: number; tipo: MovimentoDto['tipo']; item: string | null; valor: number; atualizado_em: number; outra: string | null }[];
   // audios-na-loja (RF-3): o nome do áudio é o de hoje (técnica R-4); áudio apagado fica sem nome.
   const nomeAudio = banco.prepare('SELECT nome FROM loja_audios WHERE id = ?');
   return linhas.map((l) => {
     const m: MovimentoDto = { id: l.id, tipo: l.tipo, item: l.item, valor: l.valor, em: l.atualizado_em };
+    // pocoes-e-bonus (RF-7): quem roubou ou foi roubado; o escudo que anulou a perda do caos.
+    if (l.outra) m.nomeOutraPessoa = l.outra;
+    if (l.tipo === 'caos' && l.item === 'escudo') m.escudo = true;
     const audio = /^audio:(\d+)$/.exec(l.item ?? '');
     if (audio) {
       const nome = (nomeAudio.get(Number(audio[1])) as { nome: string } | undefined)?.nome;
