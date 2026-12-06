@@ -3,6 +3,7 @@ import type { Banco } from '../db/banco.js';
 import { ErroHttp } from '../erros.js';
 import { adicionarMembro, comunidadeDoConvite } from './comunidades.js';
 import { registrarAuditoria } from './auditoria.js';
+import { diaDe } from './dia.js';
 
 export interface LinhaUsuario {
   id: number;
@@ -25,13 +26,8 @@ export interface LinhaUsuario {
   entrou_em?: number | null;
 }
 
-/** Fuso das datas mostradas (o grupo é do Brasil; o servidor roda em UTC). */
-const FUSO_DATAS = 'America/Sao_Paulo';
-const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_DATAS, year: 'numeric', month: '2-digit', day: '2-digit' });
-/** Só o dia (AAAA-MM-DD), no horário de Brasília: a hora não interessa a ninguém. */
-export function soData(ms: number): string {
-  return formatoDia.format(ms);
-}
+/** Só o dia (AAAA-MM-DD), no horário de Brasília (o grupo é do Brasil; o servidor roda em UTC): a hora não interessa a ninguém. */
+export const soData = diaDe;
 
 function lerFundo(u: LinhaUsuario): FundoPerfil | null {
   let cores: FundoPerfil['cores'];

@@ -61,7 +61,16 @@ export interface Config {
    * Pontos e loja (RN-6): ganho por minuto em voz e preços, mudados na configuração sem nova versão do app.
    * `minutoMs` e `tiqueMs` existem para os testes (minuto curto); em produção, 60 s e 15 s.
    */
-  pontos: { porMinuto: number; precos: PrecosLoja & { audios: NonNullable<PrecosLoja['audios']> }; minutoMs: number; tiqueMs: number };
+  pontos: {
+    porMinuto: number;
+    precos: PrecosLoja & { audios: NonNullable<PrecosLoja['audios']>; pocoes: NonNullable<PrecosLoja['pocoes']> };
+    minutoMs: number;
+    tiqueMs: number;
+    /** pocoes-e-bonus (RN-2, RN-5, RN-6): bônus em % sobre o ganho base; a sequência conta com `minutosDia` válidos. */
+    bonus: { transmissaoPct: number; juntosPct: number; sequenciaPctDia: number; sequenciaMaxPct: number; minutosDia: number };
+    /** pocoes-e-bonus (RN-9 a RN-17): multiplicadores em milésimos (3000 = ×3), duração em minutos válidos, faixas e limites por dia. */
+    pocoes: { impulsoMilesimos: number; grupoMilesimos: number; minutos: number; caosFaixa: number; roubadaMax: number; limiteDiaCaos: number; limiteDiaRoubada: number };
+  };
   /**
    * Busca de GIF (Klipy). Sem KLIPY_API_KEY, desligada. KLIPY_URL só existe para os testes (Klipy falsa):
    * com ela, o host dela também vale para a mídia e http é aceito.
@@ -146,6 +155,30 @@ export function lerConfig(ambiente: Ambiente = process.env): Config {
           epico: inteiro('PRECO_AUDIO_EPICO', ambiente.PRECO_AUDIO_EPICO, 800, 1, 100_000),
           lendario: inteiro('PRECO_AUDIO_LENDARIO', ambiente.PRECO_AUDIO_LENDARIO, 2000, 1, 100_000),
         },
+        // pocoes-e-bonus (RN-19).
+        pocoes: {
+          impulso: inteiro('PRECO_POCAO_IMPULSO', ambiente.PRECO_POCAO_IMPULSO, 600, 1, 100_000),
+          grupo: inteiro('PRECO_POCAO_GRUPO', ambiente.PRECO_POCAO_GRUPO, 600, 1, 100_000),
+          caos: inteiro('PRECO_POCAO_CAOS', ambiente.PRECO_POCAO_CAOS, 800, 1, 100_000),
+          escudo: inteiro('PRECO_POCAO_ESCUDO', ambiente.PRECO_POCAO_ESCUDO, 500, 1, 100_000),
+          roubada: inteiro('PRECO_POCAO_ROUBADA', ambiente.PRECO_POCAO_ROUBADA, 400, 1, 100_000),
+        },
+      },
+      bonus: {
+        transmissaoPct: inteiro('BONUS_TRANSMISSAO_PCT', ambiente.BONUS_TRANSMISSAO_PCT, 50, 0, 1000),
+        juntosPct: inteiro('BONUS_JUNTOS_PCT', ambiente.BONUS_JUNTOS_PCT, 50, 0, 1000),
+        sequenciaPctDia: inteiro('BONUS_SEQUENCIA_PCT_DIA', ambiente.BONUS_SEQUENCIA_PCT_DIA, 10, 0, 1000),
+        sequenciaMaxPct: inteiro('BONUS_SEQUENCIA_MAX_PCT', ambiente.BONUS_SEQUENCIA_MAX_PCT, 50, 0, 1000),
+        minutosDia: inteiro('SEQUENCIA_MINUTOS_DIA', ambiente.SEQUENCIA_MINUTOS_DIA, 10, 1, 1440),
+      },
+      pocoes: {
+        impulsoMilesimos: inteiro('POCAO_IMPULSO_MILESIMOS', ambiente.POCAO_IMPULSO_MILESIMOS, 3000, 1000, 100_000),
+        grupoMilesimos: inteiro('POCAO_GRUPO_MILESIMOS', ambiente.POCAO_GRUPO_MILESIMOS, 1500, 1000, 100_000),
+        minutos: inteiro('POCAO_MINUTOS', ambiente.POCAO_MINUTOS, 120, 1, 10_000),
+        caosFaixa: inteiro('POCAO_CAOS_FAIXA', ambiente.POCAO_CAOS_FAIXA, 2000, 1, 1_000_000),
+        roubadaMax: inteiro('POCAO_ROUBADA_MAX', ambiente.POCAO_ROUBADA_MAX, 500, 1, 1_000_000),
+        limiteDiaCaos: inteiro('LIMITE_DIA_CAOS', ambiente.LIMITE_DIA_CAOS, 1, 1, 100),
+        limiteDiaRoubada: inteiro('LIMITE_DIA_ROUBADA', ambiente.LIMITE_DIA_ROUBADA, 1, 1, 100),
       },
       minutoMs: inteiro('PONTOS_MINUTO_MS', ambiente.PONTOS_MINUTO_MS, 60_000, 50),
       tiqueMs: inteiro('PONTOS_TIQUE_MS', ambiente.PONTOS_TIQUE_MS, 15_000, 20),

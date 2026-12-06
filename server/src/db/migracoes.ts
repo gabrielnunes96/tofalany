@@ -396,5 +396,37 @@ export const MIGRACOES: readonly string[] = [
     silenciadas TEXT NOT NULL DEFAULT '[]'
   );
   `,
+  // 027 — pocoes-e-bonus: estado de pontos por conta (fração em milésimos, escudo, sequência diária), poções ativas
+  // e tipos novos no extrato (caos, roubo com a outra pessoa). O CHECK não se altera no SQLite: o extrato é recriado.
+  `
+  ALTER TABLE pontos_saldos ADD COLUMN fracao_milesimos INTEGER NOT NULL DEFAULT 0 CHECK (fracao_milesimos BETWEEN 0 AND 999);
+  ALTER TABLE pontos_saldos ADD COLUMN escudo INTEGER NOT NULL DEFAULT 0 CHECK (escudo IN (0, 1));
+  ALTER TABLE pontos_saldos ADD COLUMN seq_dias INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE pontos_saldos ADD COLUMN seq_ultimo_dia TEXT;
+  ALTER TABLE pontos_saldos ADD COLUMN dia_atual TEXT;
+  ALTER TABLE pontos_saldos ADD COLUMN minutos_dia INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE pocoes_ativas (
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL CHECK (tipo IN ('impulso', 'grupo')),
+    minutos_restantes INTEGER NOT NULL CHECK (minutos_restantes > 0),
+    atualizado_em INTEGER NOT NULL,
+    PRIMARY KEY (usuario_id, tipo)
+  );
+  CREATE TABLE pontos_movimentos_nova (
+    id INTEGER PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL CHECK (tipo IN ('ganho', 'compra', 'caos', 'roubo')),
+    item TEXT,
+    valor INTEGER NOT NULL,
+    contraparte_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em INTEGER NOT NULL,
+    atualizado_em INTEGER NOT NULL
+  );
+  INSERT INTO pontos_movimentos_nova (id, usuario_id, tipo, item, valor, criado_em, atualizado_em)
+    SELECT id, usuario_id, tipo, item, valor, criado_em, atualizado_em FROM pontos_movimentos;
+  DROP TABLE pontos_movimentos;
+  ALTER TABLE pontos_movimentos_nova RENAME TO pontos_movimentos;
+  CREATE INDEX pontos_movimentos_usuario ON pontos_movimentos (usuario_id, id DESC);
+  `,
 ];
 

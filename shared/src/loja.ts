@@ -71,6 +71,60 @@ export interface LojaEstadoDto {
   tudoLiberado: boolean;
   /** audios-na-loja: ids dos áudios da conta (só os ids: este estado vai a cada minuto em voz). Servidor antigo não manda. */
   audiosIds?: number[];
+  /** pocoes-e-bonus: poções que valem agora para a conta (a de grupo de outra pessoa vem com `deId` e sem minutos). */
+  pocoes?: PocaoAtivaDto[];
+  /** pocoes-e-bonus (RN-15): escudo guardado para a próxima poção do caos. */
+  escudo?: boolean;
+  /** pocoes-e-bonus (RN-6): dias seguidos que já contam e o bônus de hoje. */
+  sequencia?: { dias: number; bonusPct: number };
+  /** pocoes-e-bonus (RN-2, RN-5): bônus que valem neste instante. */
+  bonusAgora?: { transmissao: boolean; juntos: boolean };
+  /** pocoes-e-bonus (RN-4): o servidor recebe um jogo na atividade da conta (vale também para quem está invisível). */
+  jogoDetectado?: boolean;
+  /** pocoes-e-bonus (RN-14, RN-17): poções com limite diário já usadas hoje. */
+  bloqueiosHoje?: { caos?: true; roubada?: true };
+}
+
+/** pocoes-e-bonus: as poções da loja (impulso e grupo ficam ativas; caos, escudo e roubada valem na compra). */
+export type TipoPocao = 'impulso' | 'grupo' | 'caos' | 'escudo' | 'roubada';
+export const TIPOS_POCAO: TipoPocao[] = ['impulso', 'grupo', 'caos', 'escudo', 'roubada'];
+/** Nome e descrição na loja: sem as faixas de sorteio (RN-12, RN-16) e sem números que a configuração muda (RN-19). */
+export const ITENS_POCAO: { id: TipoPocao; nome: string; descricao: string }[] = [
+  { id: 'impulso', nome: 'Poção de impulso', descricao: 'Multiplica os pontos que você ganha em voz por um tempo de call.' },
+  { id: 'grupo', nome: 'Poção de grupo', descricao: 'Todo mundo no seu canal ganha mais pontos por um tempo da sua call.' },
+  { id: 'caos', nome: 'Poção do caos', descricao: 'Mexe no seu saldo: pode dar muito, pode tirar muito. Tem limite por dia.' },
+  { id: 'escudo', nome: 'Escudo', descricao: 'Protege da perda na próxima poção do caos.' },
+  { id: 'roubada', nome: 'Poção roubada', descricao: 'Rouba pontos de alguém aleatório do seu canal. Tem limite por dia.' },
+];
+
+/** Lê o corpo de POST /api/loja/pocao; fora da lista → null. */
+export function lerTipoPocao(bruto: unknown): TipoPocao | null {
+  if (!bruto || typeof bruto !== 'object') return null;
+  const tipo = (bruto as Record<string, unknown>).tipo;
+  return TIPOS_POCAO.includes(tipo as TipoPocao) ? (tipo as TipoPocao) : null;
+}
+
+/** Poção que vale agora para a conta. `multiplicador` em vezes (3, 1.5). */
+export interface PocaoAtivaDto {
+  tipo: 'impulso' | 'grupo';
+  multiplicador: number;
+  /** Só nas poções da própria conta. */
+  minutosRestantes?: number;
+  /** Poção de grupo de outra pessoa do canal. */
+  deId?: number;
+}
+
+/** Resultado de uma poção na compra. `valor`: o que mudou no saldo depois do preço (caos ±, roubada +). Nunca a faixa. */
+export interface ResultadoPocaoDto {
+  valor: number;
+  escudoProtegeu?: true;
+  vitima?: { id: number; nome: string };
+}
+
+/** Resposta de POST /api/loja/pocao. */
+export interface CompraPocaoDto {
+  estado: LojaEstadoDto;
+  resultado?: ResultadoPocaoDto;
 }
 
 export interface PrecosLoja {
@@ -78,6 +132,8 @@ export interface PrecosLoja {
   vales: Record<QualidadeVale, number>;
   /** audios-na-loja (RN-3): preço por raridade. Servidor antigo não manda. */
   audios?: Record<RaridadeAudio, number>;
+  /** pocoes-e-bonus (RN-19). Servidor antigo não manda. */
+  pocoes?: Record<TipoPocao, number>;
 }
 
 /** GET /api/loja. */
@@ -89,15 +145,22 @@ export interface CatalogoLojaDto {
   audios?: AudioLojaDto[];
 }
 
-/** Uma linha do extrato: ganho (por sessão de voz) ou compra (valor negativo). */
+/**
+ * Uma linha do extrato: ganho (por sessão de voz), compra (valor negativo; poção: item `pocao:<tipo>`), resultado da
+ * poção do caos ou roubo (positivo para quem roubou, negativo para a vítima).
+ */
 export interface MovimentoDto {
   id: number;
-  tipo: 'ganho' | 'compra';
+  tipo: 'ganho' | 'compra' | 'caos' | 'roubo';
   item: string | null;
   valor: number;
   em: number;
   /** audios-na-loja: nome do item quando ele não está no app (o áudio comprado, com o nome de hoje). */
   nomeItem?: string;
+  /** pocoes-e-bonus: no roubo, a outra pessoa (vítima ou quem roubou). */
+  nomeOutraPessoa?: string;
+  /** pocoes-e-bonus: no caos, o escudo anulou a perda. */
+  escudo?: true;
 }
 
 /**
