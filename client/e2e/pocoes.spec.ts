@@ -1,0 +1,126 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import type { FastifyInstance } from 'fastify';
+import { io, type Socket } from 'socket.io-client';
+
+/** pocoes-e-bonus: compra de impulso, escudo e caos pela loja, painel com o que vale agora, e o aviso de quem foi roubado. */
+const principal = join(__dirname, '../out/main/index.js');
+const CONVITE = 'convite-e2e';
+
+let pasta: string;
+let servidor: FastifyInstance & { banco: unknown; tempoReal: { avisarLoja(id: number): void } };
+let url: string;
+const abertos: ElectronApplication[] = [];
+const sockets: Socket[] = [];
+const tokens: Record<string, string> = {};
+const ids: Record<string, number> = {};
+
+test.beforeEach(async () => {
+  pasta = mkdtempSync(join(tmpdir(), 'tofalando-e2e-pocoes-'));
+  const { construirApp } = await import('../../server/dist/app.js');
+  const { lerConfig } = await import('../../server/dist/config.js');
+  // Faixa do caos mínima: o resultado fica entre -1 e +1 e o saldo é previsível.
+  servidor = (await construirApp(
+    lerConfig({ LOG: 'false', BANCO: ':memory:', CODIGO_CONVITE: CONVITE, TENTATIVAS_POR_MINUTO: '1000', POCAO_CAOS_FAIXA: '1' }),
+  )) as typeof servidor;
+  await servidor.listen({ port: 0, host: '127.0.0.1' });
+  url = `http://127.0.0.1:${(servidor.server.address() as AddressInfo).port}`;
+  for (const usuario of ['dono', 'ana', 'beto']) {
+    const r = await servidor.inject({ method: 'POST', url: '/api/auth/cadastro', payload: { convite: CONVITE, usuario, senha: 'Senha-forte-1' } });
+    expect(r.statusCode, `cadastro de ${usuario}`).toBe(201);
+    tokens[usuario] = r.json().token as string;
+    ids[usuario] = r.json().usuario.id as number;
+  }
+});
+
+test.afterEach(async () => {
+  for (const s of sockets.splice(0)) s.close();
+  await Promise.all(abertos.splice(0).map((a) => a.close().catch(() => undefined)));
+  await servidor.close();
+  rmSync(pasta, { recursive: true, force: true });
+});
+
+async function creditar(usuarioId: number, pontos: number) {
+  const { creditar: creditarNoBanco } = await import('../../server/dist/dominio/loja.js');
+  creditarNoBanco(servidor.banco as Parameters<typeof creditarNoBanco>[0], usuarioId, pontos, null);
+  servidor.tempoReal.avisarLoja(usuarioId);
+}
+
+/** Conexão de tempo real sem app (outra pessoa, ou a presença de voz da Ana sem LiveKit). */
+async function conectar(usuario: string): Promise<Socket> {
+  const s = io(url, { auth: { token: tokens[usuario] }, transports: ['websocket'], reconnection: false, forceNew: true });
+  sockets.push(s);
+  await new Promise((r) => s.once('ola', r));
+  return s;
+}
+const pedir = (s: Socket, evento: string, dados: unknown) =>
+  new Promise<{ ok: boolean; valor?: unknown }>((r) => s.emit(evento, dados, r));
+
+async function entrarComoAna(): Promise<Page> {
+  const app = await electron.launch({ args: [principal], env: { ...process.env, TOFALANDO_USER_DATA: join(pasta, 'ana') } });
+  abertos.push(app);
+  const j = await app.firstWindow();
+  await j.getByLabel('Endereço do servidor').fill(url);
+  await j.getByRole('button', { name: 'Conectar' }).click();
+  await j.getByLabel('Nome de usuário').fill('ana');
+  await j.getByLabel('Senha', { exact: true }).fill('Senha-forte-1');
+  await j.getByRole('button', { name: 'Entrar' }).click();
+  await expect(j.getByTestId('usuario-logado')).toHaveText('Olá, ana');
+  return j;
+}
+
+test('poções: impulso, escudo e caos pela loja; painel e extrato; aviso de roubo com nome e valor', async () => {
+  const j = await entrarComoAna();
+  await creditar(ids.ana!, 3000);
+  await expect(j.getByTestId('saldo-painel')).toHaveText('3.000');
+  await j.getByRole('button', { name: /pontos, abrir a loja/ }).click();
+  await expect(j.getByRole('heading', { name: 'Poções', level: 2 })).toBeVisible();
+  const pocao = (nome: string) => j.getByRole('listitem').filter({ has: j.getByRole('heading', { name: nome, level: 3 }) });
+  const comprar = async (nome: string) => {
+    await pocao(nome).getByRole('button', { name: /^Comprar por/ }).click();
+    await j.getByRole('dialog', { name: 'Confirmar compra' }).getByRole('button', { name: 'Comprar', exact: true }).click();
+  };
+  const painel = j.getByTestId('indicadores-pontos');
+
+  // CA-29: impulso ativo no painel, com o multiplicador e os minutos de voz que restam.
+  await comprar('Poção de impulso');
+  await expect(j.getByRole('status')).toHaveText('Poção de impulso ativa: seus pontos em voz rendem mais.');
+  await expect(j.getByTestId('saldo-painel')).toHaveText('2.400');
+  await expect(painel).toContainText('Impulso ×3 · 120 min');
+
+  await comprar('Escudo');
+  await expect(painel).toContainText('Escudo guardado');
+  await expect(pocao('Escudo').getByRole('button', { name: 'Você já tem um escudo' })).toBeDisabled();
+
+  // Caos: o resultado aparece (sem faixa), o escudo é gasto e a poção trava até amanhã.
+  await comprar('Poção do caos');
+  await expect(j.getByRole('status')).toContainText(/caos/);
+  await expect(j.getByRole('status')).not.toContainText(/2\.?000|faixa/);
+  await expect(painel).not.toContainText('Escudo guardado');
+  await expect(pocao('Poção do caos').getByRole('button', { name: 'Já usada hoje' })).toBeDisabled();
+  await expect(j.getByRole('list', { name: 'Extrato' })).toContainText('Poção do caos');
+  const saldoAntes = Number((await j.getByTestId('saldo-painel').textContent())!.replace(/\D/g, ''));
+  expect(saldoAntes).toBeGreaterThanOrEqual(1100);
+  expect(saldoAntes).toBeLessThanOrEqual(1101);
+
+  // CA-26 (lado da vítima): Beto, no mesmo canal de voz, compra a poção roubada; o app da Ana avisa quem roubou e quanto.
+  const dono = await conectar('dono');
+  const sala = ((await pedir(dono, 'canal:criar', { tipo: 'voz', nome: 'Sala' })).valor as { id: number }).id;
+  const beto = await conectar('beto');
+  const anaVoz = await conectar('ana');
+  for (const s of [beto, anaVoz]) expect((await pedir(s, 'voz:estado', { canalVozId: sala, mudo: false, surdo: true, camera: false })).ok).toBe(true);
+  await creditar(ids.beto!, 1000);
+  const r = await servidor.inject({ method: 'POST', url: '/api/loja/pocao', headers: { authorization: `Bearer ${tokens.beto}` }, payload: { tipo: 'roubada' } });
+  expect(r.statusCode).toBe(200);
+  const valor = (r.json() as { resultado: { valor: number; vitima: { nome: string } } }).resultado;
+  expect(valor.vitima.nome).toBe('ana');
+  const aviso = j.getByTestId('aviso-roubo');
+  await expect(aviso).toContainText(valor.valor > 0 ? `beto roubou ${valor.valor.toLocaleString('pt-BR')}` : 'beto tentou roubar');
+  await expect(j.getByTestId('saldo-painel')).toHaveText((saldoAntes - valor.valor).toLocaleString('pt-BR'));
+  if (valor.valor > 0) await expect(j.getByRole('list', { name: 'Extrato' })).toContainText('beto roubou de você');
+  // O aviso some sozinho.
+  await expect(aviso).toBeHidden({ timeout: 12_000 });
+});
