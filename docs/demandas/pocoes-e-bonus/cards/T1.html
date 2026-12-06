@@ -1,0 +1,27 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T1: base da migração, do dia em Brasília, da configuração e dos contratos (CA-21, CA-31; técnica seções 3 e 4).</p>
+<h3>Padrão</h3>
+<p>Migração no fim de <code>MIGRACOES</code> (como 017/024); variáveis com <code>inteiro()</code> em <code>config.ts</code>; campos novos opcionais nos DTOs (como <code>audiosIds?</code>).</p>
+
+<h3>Implementação (06/12/2026, commit 36d88b1)</h3>
+<ul>
+  <li><b>Banco (027):</b> <code>pontos_saldos</code> + fracao_milesimos, escudo, seq_dias, seq_ultimo_dia, dia_atual, minutos_dia; tabela <code>pocoes_ativas</code>; <code>pontos_movimentos</code> recriada com tipos caos/roubo e <code>contraparte_id</code> (ON DELETE SET NULL), copiando as linhas e o índice.</li>
+  <li><b>Dia:</b> <code>server/src/dominio/dia.ts</code> (<code>diaDe</code>, <code>diaAnterior</code>); <code>soData</code> passa a ser <code>diaDe</code>.</li>
+  <li><b>Configuração:</b> PRECO_POCAO_*, POCAO_*, LIMITE_DIA_*, BONUS_*, SEQUENCIA_MINUTOS_DIA (documentadas em <code>deploy/exemplo.env</code>); <code>GET /api/loja</code> já devolve <code>precos.pocoes</code>.</li>
+  <li><b>Contratos (shared):</b> TipoPocao, ITENS_POCAO (textos sem faixas nem números configuráveis), lerTipoPocao, PocaoAtivaDto, ResultadoPocaoDto, CompraPocaoDto, campos opcionais em LojaEstadoDto, MovimentoDto com caos/roubo, erros limite_diario/escudo_guardado/sem_vitima, evento pontos:roubado, recursos.pocoes, auditoria pontos_roubo.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>server/test/pocoes-base.test.ts</code>: migração 026→027 preserva o extrato e aceita os tipos novos; CHECKs; vítima apagada; virada do dia às 03:00Z; diaAnterior em fim de mês e ano bissexto; todas as variáveis com e sem padrão e limites. <code>loja.test.ts</code> com o catálogo novo. Suíte completa: 1125 testes passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: descrições das poções tinham números que a configuração muda → trocadas; teste de configuração passou a ler todas as variáveis. Migração sem achados.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td>shared, server e client compilam</td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1125 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td>sem achados</td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>roda na T10 (tarefa só de servidor e contratos)</td></tr>
+</table>

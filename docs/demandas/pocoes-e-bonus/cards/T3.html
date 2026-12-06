@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T3: bônus de transmissão com jogo e de jogando juntos pelo minuto inteiro, poção de grupo para o canal e estado da loja com o que vale agora (RN-2, RN-3, RN-5, RN-10, RN-11; CA-1 a CA-4, CA-7 a CA-9, CA-16, CA-17, CA-33).</p>
+<h3>Padrão</h3>
+<p>Contador em memória (<code>realtime/pontos.ts</code>) com testes de relógio fixo e integração com minuto de 200 ms, como na pontos-e-loja.</p>
+
+<h3>Implementação (06/12/2026, commit 4cb54c7)</h3>
+<ul>
+  <li><b>pontos.ts:</b> <code>Participante</code> com <code>jogo</code> e <code>transmitindo</code>; <code>bonusDoMomento</code>; trecho com <code>estado</code>/<code>doMinuto</code> (interseção, ADR-1); poção de grupo de outra pessoa do canal só com o minuto do comprador válido (R-11); <code>contexto(u)</code> para o painel (vazio para quem não está ganhando); aviso de mudança adiado (<code>setImmediate</code>) para não passar à frente da troca de voz.</li>
+  <li><b>tela.ts:</b> <code>aoMudar</code> ao começar/parar (depois da checagem de servidor fechando) e <code>transmitindo(u, canal)</code>.</li>
+  <li><b>tempo-real.ts:</b> participantes com o jogo bruto (também de invisível, R-10) e a transmissão; mudança de jogo reconfere o contador e manda o estado; <code>estadoDe</code>/<code>tempoReal.estadoLoja</code>; <code>recursos.pocoes</code> no ola.</li>
+  <li><b>loja.ts:</b> <code>estadoLoja(…, extra)</code> com pocoes, escudo, sequencia, bonusAgora e jogoDetectado (só quando valem algo); <code>compradoresGrupo</code>. As rotas da loja devolvem o estado completo.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>server/test/pocoes-bonus.test.ts</code> (13): bonusDoMomento, CA-1 (45/30), CA-2/CA-4, CA-7/CA-8, CA-9 (60/45), segundo 59 e parada no meio do minuto, falha do banco com minutos acumulados, contexto vazio de quem está surdo, CA-16, R-11, CA-17, e integração real (invisível transmitindo com jogo ganha +50%, estado com jogo e bônus; fechar o jogo tira). Suíte completa: 1152 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: aviso da tela depois do guard de banco fechado; guard no aviso de jogo; contexto só para quem ganha; testes de falha e de jogo fechado. Mantido: o estado vai duas vezes quando o jogo muda (o direto leva <code>jogoDetectado</code>, que o contador não acompanha). Aceitos como limites do ADR-1: aviso de fim do grupo para os outros até 15 s depois; tique atrasado usa o estado do intervalo.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / test</td><td>ok</td><td>1152 testes</td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T10; transmissão de jogo real na T11 (manual)</td></tr>
+</table>

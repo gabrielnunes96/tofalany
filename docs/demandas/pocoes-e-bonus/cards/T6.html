@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T6: seção Poções na loja, resultado da compra e extrato (RF-4, RF-5, RF-7; CA-18, CA-25, CA-26, CA-30).</p>
+<h3>Padrão</h3>
+<p>Mesma confirmação e mesmo aviso das compras de tema, vale e áudio em <code>TelaLoja.tsx</code>; chamada pela <code>api</code> do app.</p>
+
+<h3>Implementação (06/12/2026, commit 03815ca)</h3>
+<ul>
+  <li><b>servicos/api.ts:</b> <code>comprarPocao(tipo)</code> em <code>POST /api/loja/pocao</code>.</li>
+  <li><b>TelaLoja.tsx:</b> seção Poções entre Vales e Áudios, só com <code>recursos.pocoes</code>; botão desligado com "Já usada hoje" ou "Você já tem um escudo"; resultado da compra (caos, roubo, escudo gasto) sem mostrar faixas; extrato com caos, roubo (com o nome da outra pessoa) e as poções; dicas novas em "Como ganhar".</li>
+  <li><b>TelaPrincipal.tsx:</b> repassa <code>comPocoes</code>.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>client/src/renderer/telas/TelaLoja.pocoes.test.tsx</code> (9): seção escondida sem o recurso, compra do caos com resultado e saldo, bloqueios do dia e do escudo, extrato com os tipos novos, nenhum texto com faixa. Suíte completa: 1182 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: aviso antigo limpo ao comprar de novo; roubo de 0 mostrado como "Roubo sem pontos"; frase repetida sobre devolução removida.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / test</td><td>ok</td><td>1182 testes</td></tr>
+  <tr><td>Compra pela loja no app</td><td>pendente</td><td>T10 (E2E) e T11 (manual)</td></tr>
+</table>

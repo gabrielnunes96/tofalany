@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T5: poção roubada e aviso à vítima (RN-16 a RN-18; CA-26 a CA-28).</p>
+<h3>Padrão</h3>
+<p>Mesma transação imediata da T4; vítima tirada da presença de voz do servidor; aviso pela sala da conta (<code>salaUsuario</code>).</p>
+
+<h3>Implementação (06/12/2026, commit 6b710b6)</h3>
+<ul>
+  <li><b>dominio/loja.ts:</b> <code>comprarRoubada</code>: limite do dia → alguém para roubar → débito do preço → vítima e valor sorteados (<code>randomInt</code>; valor até 500, limitado ao saldo da vítima) → débito conferido da vítima → crédito → 3 linhas no extrato com <code>contraparte_id</code>. Roubo de 0 é registrado.</li>
+  <li><b>routes/loja.ts:</b> a roubada passa por <code>POST /api/loja/pocao</code>; candidatos = presença de voz do mesmo canal, sem quem compra e sem quem está em carência; recusa (<code>sem_vitima</code>) fora da voz, sozinho, em carência ou na sala de AFK; auditoria <code>loja_compra</code> + <code>pontos_roubo</code>; estado para os dois.</li>
+  <li><b>tempo-real.ts:</b> <code>avisarRoubo</code> emite <code>pontos:roubado { deId, deNome, valor }</code> na sala da vítima.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>server/test/pocoes-roubada.test.ts</code> (7): CA-26 no domínio e com dois apps (aviso, saldos, estado aos dois, auditoria, quem está em outro canal fica fora), teto pelo saldo e roubo de 0, sorteio da vítima sem o comprador, CA-27/CA-28, carência e sala de AFK. Suíte completa: 1173 passando.</p>
+
+<h3>Revisão e segurança</h3>
+<p>Revisor: roubo na sala de AFK bloqueado; testes de carência, estado aos dois e nenhuma cobrança fora da voz. Segurança (sem crítico/alto): débito da vítima conferido antes do crédito (defesa; sem teste, o caminho não é alcançável hoje); quem está em carência não rouba. <b>Risco aceito:</b> a presença de voz é declarada pelo app; dá para entrar num canal só para escolher a vítima, mas a entrada aparece para todos e o aviso mostra quem roubou (RN-18).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build / lint / test</td><td>ok</td><td>1173 testes</td></tr>
+  <tr><td>Roubo entre dois aparelhos</td><td>pendente</td><td>T11 (manual, com o grupo)</td></tr>
+</table>

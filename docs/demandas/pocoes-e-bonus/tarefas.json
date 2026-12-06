@@ -15,9 +15,9 @@
         "CA-31"
       ],
       "validacao": "vitest: migração 027 sobre um banco na 026 com movimentos preserva as linhas e aceita tipo caos/roubo; dia.test (02:50Z → dia anterior, 03:05Z → dia novo, diaAnterior em virada de mês); config com valores padrão e inválidos; npm run build e lint.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "36d88b1"
     },
     {
       "id": "T2",
@@ -34,13 +34,12 @@
         "CA-12",
         "CA-13",
         "CA-14",
-        "CA-15",
         "CA-32"
       ],
-      "validacao": "vitest: sequencia() com 4º dia (+30%), 8º dia (+50%) e dia de 9 min (zera); creditar 4,5/min (1 min → +4 e fração 500, 2º → +5); impulso consome só em minuto válido e recompra soma 120; poção e fração relidas do banco depois de recriar criarPontos; suíte de pontos/loja atual passa.",
-      "estado": "a_fazer",
+      "validacao": "vitest: sequencia() com 4º dia (+30%), 8º dia (+50%) e dia de 9 min (zera); creditar 4,5/min (1 min → +4 e fração 500, 2º → +5); impulso consome só em minuto válido; poção e fração relidas do banco depois de recriar criarPontos; suíte de pontos/loja atual passa.",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "68e8782"
     },
     {
       "id": "T3",
@@ -64,9 +63,9 @@
         "CA-33"
       ],
       "validacao": "vitest (relógio fixo): transmissão com jogo 45/30, sem jogo 30, invisível 45, câmera 30, mesmo jogo 45/45, jogos diferentes 30, transmissão+juntos 60/45, ligar no segundo 59 não dá bônus no minuto; grupo ×1,5 e quem sai perde; impulso+grupo → ×3 e as duas consomem; integração (PONTOS_MINUTO_MS=200) com socket sem recursos.pocoes recebendo o bônus.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "4cb54c7"
     },
     {
       "id": "T4",
@@ -78,6 +77,7 @@
         "T2"
       ],
       "criterios": [
+        "CA-15",
         "CA-18",
         "CA-19",
         "CA-20",
@@ -89,10 +89,10 @@
         "CA-30",
         "CA-31"
       ],
-      "validacao": "vitest: caos com sorteio injetado (3.800 → entre 1.000 e 5.000; 1.000 com −1.500 → 0 e linha −200); 10.000 sorteios reais em [−2000, 2000] e saldo ≥ 0; limite no mesmo dia e liberado no seguinte; duas requisições paralelas → uma 409 limite_diario; escudo negativo/positivo/duplicado; admin compra impulso por 600; config com preço 1000 e faixa 3000.",
-      "estado": "a_fazer",
+      "validacao": "vitest: caos com sorteio injetado (3.800 → entre 1.000 e 5.000; 1.000 com −1.500 → 0 e linha −200); 10.000 sorteios reais em [−2000, 2000] e saldo ≥ 0; limite no mesmo dia e liberado no seguinte; duas requisições paralelas → uma 409 limite_diario; escudo negativo/positivo/duplicado; admin compra impulso por 600; config com preço 1000 e faixa 3000. Recompra de impulso com 20 min restantes → 140.",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "a900e29"
     },
     {
       "id": "T5",
@@ -109,9 +109,9 @@
         "CA-28"
       ],
       "validacao": "vitest: Ana+Beto(300)+ToOuvini → vítima Beto, valor ≤ 300, saldos e 3 linhas, evento na sala de Beto; sozinho → sem_vitima e saldo intacto; segunda no dia → limite_diario; vítima em carência nunca sorteada; extrato com nomeOutraPessoa.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "6b710b6"
     },
     {
       "id": "T6",
@@ -129,9 +129,9 @@
         "CA-30"
       ],
       "validacao": "vitest + testing-library (TelaLoja.pocoes.test.tsx): seção escondida sem recursos.pocoes; compra do caos mostra o resultado e o saldo; botão desligado com 'já comprada hoje' e 'você já tem um escudo'; extrato com os tipos novos; admin com botão de compra; nenhum texto com 2000/6000/500 de faixa; npm run build e lint.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "03815ca"
     },
     {
       "id": "T7",
@@ -148,9 +148,9 @@
         "CA-26"
       ],
       "validacao": "vitest: painel com impulso de 42 min, sequência de 4 dias e escudo; sem campos opcionais (servidor antigo) nada aparece; evento pontos:roubado mostra o aviso com nome e valor e some sozinho.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "f864704"
     },
     {
       "id": "T8",
@@ -166,9 +166,9 @@
         "CA-6"
       ],
       "validacao": "vitest: jogos desligado + transmitindo → aviso com botão, clique abre Configurações na seção Atividade (inclusive com Configurações já aberta em outra seção); jogos ligado sem jogo → aviso sem botão; jogoDetectado true → aviso some; sem transmissão → nada.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "8f16e93"
     },
     {
       "id": "T9",
@@ -183,9 +183,9 @@
         "CA-34"
       ],
       "validacao": "vitest: JanelaNovidades mostra a versão nova; o texto não contém as faixas (2000, 2.000, 500) nem o multiplicador do grupo em milésimos.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "7bb9c4f"
     },
     {
       "id": "T10",
@@ -205,9 +205,9 @@
         "CA-32"
       ],
       "validacao": "npm run build, npm run lint, npm test e npm run test:e2e verdes; pocoes.spec cobre compra de impulso, caos e roubo com dois apps.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "bf1b017"
     },
     {
       "id": "T11",

@@ -1,0 +1,28 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-e-bonus, T2: crédito de voz com fração, sequência diária e consumo das poções (RN-6 a RN-11; CA-10 a CA-14, CA-32). CA-15 (recompra soma) passou para a T4, onde está a compra.</p>
+<h3>Padrão</h3>
+<p>Crédito numa transação síncrona do better-sqlite3, como o <code>creditar</code> da pontos-e-loja; uma linha de ganho por sessão.</p>
+
+<h3>Implementação (06/12/2026, commit 68e8782)</h3>
+<ul>
+  <li><b>dominio/loja.ts:</b> <code>sequencia()</code> pura (+10% por dia seguido antes de hoje, teto 50%; o dia conta com 10 min válidos); <code>creditarVoz(banco, u, { minutos, bonusPct, grupoMilesimos }, movimentoId, cfg, agora)</code>: ganho em milésimos minuto a minuto, multiplicador = maior entre impulso, grupo próprio e grupo de outra pessoa; todas as poções da conta correm; a que acaba é apagada antes do desconto (CHECK &gt; 0); fração em <code>fracao_milesimos</code>; helper <code>linhaDeGanho</code> compartilhado com <code>creditar</code>.</li>
+  <li><b>realtime/pontos.ts:</b> o contador passa minutos (não pontos) ao crédito; <code>porMinuto</code> saiu das opções.</li>
+  <li><b>tempo-real.ts:</b> usa <code>creditarVoz</code> (bônus 0 e sem grupo de outros até a T3).</li>
+  <li><b>Desvio da técnica:</b> o <code>creditar</code> antigo foi mantido (testes o usam para dar saldo) e o crédito de voz virou função nova, em vez de mudar a assinatura do antigo.</li>
+  <li><b>Limitação conhecida:</b> o dia é o do instante do crédito; um minuto feito antes da meia-noite pode cair no dia seguinte (até 15 s).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>server/test/pocoes-credito.test.ts</code> (15): sequência (CA-10, CA-11, CA-12, também pelo crédito), 4,5/min com fração (CA-13), fração entre sessões, impulso de 120 min e poção que acaba no meio (pegou um bug do CHECK, corrigido), impulso + grupo (RN-11), grupo de outra pessoa, estado no banco (CA-32). Suíte completa: 1138 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: CA-15 movido para T4; código duplicado de linha de ganho unido; testes reforçados (CA-11 e CA-13 pelo crédito, CA-32 continuando do banco). Teste de atomicidade com falha forçada não foi acrescentado: a transação é a mesma do crédito atual, já coberta.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1138 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T10</td></tr>
+</table>
