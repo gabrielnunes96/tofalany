@@ -1,0 +1,232 @@
+{
+  "demanda": "pocoes-e-bonus",
+  "titulo": "Poções e bônus de pontos",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Base: migração 027, dia em Brasília, config e contratos das poções",
+      "descricao": "server: migração 027 (colunas fracao_milesimos, escudo, seq_dias, seq_ultimo_dia, dia_atual, minutos_dia em pontos_saldos; tabela pocoes_ativas; pontos_movimentos recriada com tipos caos/roubo e contraparte_id, copiando a definição exata da 017); dominio/dia.ts (diaDe, diaAnterior; soData reexporta); variáveis PRECO_POCAO_*, POCAO_*, LIMITE_DIA_*, BONUS_* e SEQUENCIA_MINUTOS_DIA em config.ts e deploy/exemplo.env. shared: TipoPocao, ResultadoPocaoDto, campos opcionais de LojaEstadoDto, PrecosLoja.pocoes, MovimentoDto (caos, roubo, nomeOutraPessoa, escudo), evento pontos:roubado, CodigoErro limite_diario/escudo_guardado/sem_vitima, recursos.pocoes, auditoria pontos_roubo.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [],
+      "criterios": [
+        "CA-21",
+        "CA-31"
+      ],
+      "validacao": "vitest: migração 027 sobre um banco na 026 com movimentos preserva as linhas e aceita tipo caos/roubo; dia.test (02:50Z → dia anterior, 03:05Z → dia novo, diaAnterior em virada de mês); config com valores padrão e inválidos; npm run build e lint.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T2",
+      "titulo": "Servidor: crédito com fração, sequência diária e consumo das poções",
+      "descricao": "dominio/loja.ts creditar recebe { minutos, bonusPct, multiplicadorGrupo } e, na mesma transação: sequência (função pura sequencia(linha, hoje)), multiplicador max(impulso ×3, grupo, 1), consumo dos minutos de todas as poções do dono (apaga a linha ao zerar), ganho em milésimos com fracao_milesimos, linha de ganho da sessão com a parte inteira. pontos.ts passa a chamar a assinatura nova (sem bônus ainda). Testes atuais de pontos, loja e loja-dominio ajustados.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-10",
+        "CA-11",
+        "CA-12",
+        "CA-13",
+        "CA-14",
+        "CA-15",
+        "CA-32"
+      ],
+      "validacao": "vitest: sequencia() com 4º dia (+30%), 8º dia (+50%) e dia de 9 min (zera); creditar 4,5/min (1 min → +4 e fração 500, 2º → +5); impulso consome só em minuto válido e recompra soma 120; poção e fração relidas do banco depois de recriar criarPontos; suíte de pontos/loja atual passa.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T3",
+      "titulo": "Servidor: bônus de transmissão com jogo e jogando juntos (minuto inteiro)",
+      "descricao": "Participante ganha jogo (de atividades bruto, sem filtro de invisível) e transmitindo (tela.transmitindo); função pura bonusDoMomento; trecho com estado e doMinuto (interseção, ADR-1); gatilhos novos: tela aoMudar em ativas.set/delete e definirAtividade chamando pontos.atualizar(); instantâneo das poções de grupo no canal (vale só em minuto válido do comprador, R-11); estadoLoja com pocoes, escudo, sequencia, bonusAgora, jogoDetectado e bloqueiosHoje; loja:estado emitido quando bônus/poções da pessoa mudam; recursos.pocoes no ola.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-4",
+        "CA-7",
+        "CA-8",
+        "CA-9",
+        "CA-16",
+        "CA-17",
+        "CA-33"
+      ],
+      "validacao": "vitest (relógio fixo): transmissão com jogo 45/30, sem jogo 30, invisível 45, câmera 30, mesmo jogo 45/45, jogos diferentes 30, transmissão+juntos 60/45, ligar no segundo 59 não dá bônus no minuto; grupo ×1,5 e quem sai perde; impulso+grupo → ×3 e as duas consomem; integração (PONTOS_MINUTO_MS=200) com socket sem recursos.pocoes recebendo o bônus.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T4",
+      "titulo": "Servidor: compra de impulso, grupo, caos e escudo",
+      "descricao": "dominio/loja.ts comprarPocao (transaction().immediate()): limite diário pelo extrato do dia (diaDe), débito condicional, upsert em pocoes_ativas (+120), caos com randomInt(-faixa, faixa+1) e sortear injetável, escudo (gasta sempre, negativo vira 0), saldo nunca negativo, linhas compra pocao:* e caos. POST /api/loja/pocao (daConta, limitador, schema sem propriedades extras) devolvendo { estado, resultado } sem a faixa; admin permitido; GET /api/loja com precos.pocoes; auditoria loja_compra; loja:estado ao comprador.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-18",
+        "CA-19",
+        "CA-20",
+        "CA-21",
+        "CA-22",
+        "CA-23",
+        "CA-24",
+        "CA-25",
+        "CA-30",
+        "CA-31"
+      ],
+      "validacao": "vitest: caos com sorteio injetado (3.800 → entre 1.000 e 5.000; 1.000 com −1.500 → 0 e linha −200); 10.000 sorteios reais em [−2000, 2000] e saldo ≥ 0; limite no mesmo dia e liberado no seguinte; duas requisições paralelas → uma 409 limite_diario; escudo negativo/positivo/duplicado; admin compra impulso por 600; config com preço 1000 e faixa 3000.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T5",
+      "titulo": "Servidor: poção roubada e aviso à vítima",
+      "descricao": "comprarPocao('roubada'): candidatos = presença de voz do canal do comprador sem ele e sem quem está em carência (lidos antes da transação, sem await); sem candidatos → 409 sem_vitima sem cobrar; limite diário; vítima por randomInt; valor randomInt(0, max+1) limitado ao saldo da vítima; débito/crédito e 3 linhas (compra + roubo dos dois lados com contraparte_id); roubo de 0 registrado. Depois do commit: loja:estado aos dois, evento pontos:roubado { deId, deNome, valor } na sala da vítima, auditoria pontos_roubo. Extrato com nomeOutraPessoa.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [
+        "T4"
+      ],
+      "criterios": [
+        "CA-26",
+        "CA-27",
+        "CA-28"
+      ],
+      "validacao": "vitest: Ana+Beto(300)+ToOuvini → vítima Beto, valor ≤ 300, saldos e 3 linhas, evento na sala de Beto; sozinho → sem_vitima e saldo intacto; segunda no dia → limite_diario; vítima em carência nunca sorteada; extrato com nomeOutraPessoa.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T6",
+      "titulo": "App: seção Poções na loja, resultado e extrato",
+      "descricao": "TelaLoja: seção Poções (entre Vales e Áudios) só com recursos.pocoes, com nome, descrição sem números de faixa, preço, confirmação e botão desligado com motivo (saldo, limite do dia, escudo guardado); chamada a POST /api/loja/pocao em servicos/api.ts; diálogo de resultado (caos ± com 'o escudo te protegeu', roubo com quem e quanto); descreverMovimento com caos, roubo (roubou de X / X roubou de você) e compra de poção; admin vê os botões de poção.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T5"
+      ],
+      "criterios": [
+        "CA-18",
+        "CA-25",
+        "CA-26",
+        "CA-30"
+      ],
+      "validacao": "vitest + testing-library (TelaLoja.pocoes.test.tsx): seção escondida sem recursos.pocoes; compra do caos mostra o resultado e o saldo; botão desligado com 'já comprada hoje' e 'você já tem um escudo'; extrato com os tipos novos; admin com botão de compra; nenhum texto com 2000/6000/500 de faixa; npm run build e lint.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T7",
+      "titulo": "App: bônus e poções ativos no painel e aviso de roubo",
+      "descricao": "Painel do usuário (TelaPrincipal, perto de saldo-painel): selos a partir do LojaEstadoDto ('Impulso ×3 · 42 min', 'Grupo ×1,5', 'Transmitindo jogo +50%', 'Jogando juntos +50%', 'Sequência 4 dias +30%', escudo). Ouvinte de pontos:roubado em servicos/tempo-real.ts e aviso na tela no padrão de avisoSom ('Fulano roubou 230 pontos de você').",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T3",
+        "T5"
+      ],
+      "criterios": [
+        "CA-29",
+        "CA-26"
+      ],
+      "validacao": "vitest: painel com impulso de 42 min, sequência de 4 dias e escudo; sem campos opcionais (servidor antigo) nada aparece; evento pontos:roubado mostra o aviso com nome e valor e some sozinho.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T8",
+      "titulo": "App: aviso de transmissão sem bônus levando a Configurações → Atividade",
+      "descricao": "Com a própria transmissão ativa (minhaTela) e jogoDetectado falso: se prefAtividade.jogos estiver desligado, aviso com o botão 'Abrir configurações', que fecha Configurações se estiver aberta e reabre em 'atividade' (R-9); se estiver ligado, aviso sem botão dizendo que o bônus vale só jogando. O aviso some quando jogoDetectado vira verdadeiro ou a transmissão para. Só com recursos.pocoes.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T3"
+      ],
+      "criterios": [
+        "CA-5",
+        "CA-6"
+      ],
+      "validacao": "vitest: jogos desligado + transmitindo → aviso com botão, clique abre Configurações na seção Atividade (inclusive com Configurações já aberta em outra seção); jogos ligado sem jogo → aviso sem botão; jogoDetectado true → aviso some; sem transmissão → nada.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T9",
+      "titulo": "Novidades da versão: bônus e poções",
+      "descricao": "shared/src/novidades.ts: entrada da nova versão no topo explicando bônus de transmissão com jogo (e a opção em Configurações → Atividade), jogando juntos, sequência diária e as cinco poções, sem faixas de sorteio.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T6"
+      ],
+      "criterios": [
+        "CA-34"
+      ],
+      "validacao": "vitest: JanelaNovidades mostra a versão nova; o texto não contém as faixas (2000, 2.000, 500) nem o multiplicador do grupo em milésimos.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T10",
+      "titulo": "E2E e validação completa",
+      "descricao": "client/e2e/pocoes.spec.ts com dois apps: comprar impulso (selo no painel), caos com POCAO_CAOS_FAIXA pequena (resultado e extrato), roubada entre os dois (aviso na vítima). Rodar build, lint, npm test e npm run test:e2e da raiz; loja.spec e voz.spec continuam passando.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T6",
+        "T7",
+        "T8",
+        "T9"
+      ],
+      "criterios": [
+        "CA-26",
+        "CA-29",
+        "CA-32"
+      ],
+      "validacao": "npm run build, npm run lint, npm test e npm run test:e2e verdes; pocoes.spec cobre compra de impulso, caos e roubo com dois apps.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T11",
+      "titulo": "Validação manual com o grupo",
+      "descricao": "Com o servidor e o app novos: transmitir um jogo real da Steam por 10 min com outra pessoa no canal e conferir o ganho; desligar 'Mostrar o jogo' e seguir o aviso até Configurações → Atividade; comprar e ver o caos; roubar alguém e ver o aviso do outro lado.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T10"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-5",
+        "CA-26"
+      ],
+      "validacao": "checklist humano: ganho com bônus bate com o extrato, aviso leva à seção Atividade, roubo aparece nos dois apps.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    }
+  ]
+}
