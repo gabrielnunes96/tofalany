@@ -8,6 +8,8 @@ type Estado = { versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedid
 /**
  * Backlog v2, 1d: aviso de versão nova, num canto da tela (não mexe no layout).
  * Windows, AppImage e .deb: a versão já foi baixada, e "Reiniciar e atualizar" instala (no .deb o sistema pede a senha). Outros: abre a página da versão.
+ * pocoes-animadas (RN-10, RN-11): o aviso aparece já enquanto baixa, só com "Depois" (que vale para esse estado: quando a
+ * versão termina de baixar, o aviso de instalar aparece de novo). Estado `null`: o download falhou e o aviso some.
  */
 export function AvisoAtualizacao({ atualizacao }: { atualizacao: ApiTofalando['atualizacao'] }) {
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -26,11 +28,16 @@ export function AvisoAtualizacao({ atualizacao }: { atualizacao: ApiTofalando['a
 
   useEffect(() => {
     let vivo = true;
+    // Um evento que chega antes da resposta vale mais que ela (ex.: o download falhou e o estado já é null).
+    let mudou = false;
     void atualizacao
       .estado()
-      .then((e) => vivo && e && setEstado(e))
+      .then((e) => vivo && !mudou && e && setEstado(e))
       .catch(() => undefined);
-    const parar = atualizacao.aoMudar((e) => setEstado(e));
+    const parar = atualizacao.aoMudar((e) => {
+      mudou = true;
+      setEstado(e);
+    });
     return () => {
       vivo = false;
       parar();
@@ -43,10 +50,11 @@ export function AvisoAtualizacao({ atualizacao }: { atualizacao: ApiTofalando['a
   return (
     <aside className="aviso-atualizacao" role="status" aria-label="Versão nova">
       <p>
-        <strong>ToFalany {estado.versao}</strong> {estado.modo === 'reiniciar' ? 'está pronto para instalar.' : 'está disponível.'}
+        <strong>ToFalany {estado.versao}</strong>{' '}
+        {estado.modo === 'baixando' ? 'está baixando…' : estado.modo === 'reiniciar' ? 'está pronto para instalar.' : 'está disponível.'}
       </p>
       <div>
-        {estado.modo === 'reiniciar' ? (
+        {estado.modo === 'baixando' ? null : estado.modo === 'reiniciar' ? (
           <button type="button" onClick={() => void reiniciar()}>
             Reiniciar e atualizar
           </button>
