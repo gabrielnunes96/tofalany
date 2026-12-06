@@ -7,6 +7,9 @@ import { join } from 'node:path';
  * Backlog 18: no Windows o instalador só troca a versão com o app fechado, e nesse meio-tempo nada aparecia.
  * Logo antes de fechar, o app abre uma janelinha à parte (PowerShell, que já vem no Windows) com o ícone girando;
  * ela fecha sozinha quando a versão nova abre (o app novo cria a marca "pronto") ou em 90 s, se algo der errado.
+ * bug-app-nao-reabre-apos-atualizar: num Windows 11 o instalador instalou e o app não reabriu. Sem a marca "pronto"
+ * depois de 20 s, e com o instalador já fechado (nunca no meio da cópia dos arquivos), a própria janela abre o app,
+ * uma vez só, e registra no log. Se o instalador também abriu, a instância única do app junta as duas.
  */
 export const ARQUIVOS_ESPERA = {
   script: 'tofalany-atualizando.ps1',
@@ -16,7 +19,7 @@ export const ARQUIVOS_ESPERA = {
 } as const;
 
 /** Janela sem borda, no meio da tela, com o ícone girando e "Atualizando o ToFalany…". Só caminhos por argumento. */
-export const SCRIPT_ESPERA = `param([string]$Icone, [string]$Pronto)
+export const SCRIPT_ESPERA = `param([string]$Icone, [string]$Pronto, [string]$App = '', [string]$Instalador = '', [string]$Registro = '')
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $imagem = [System.Drawing.Image]::FromFile($Icone)
@@ -44,12 +47,33 @@ $janela.Add_Paint({
   $g.DrawString($texto, $fonte, [System.Drawing.Brushes]::White, (130 - $medida.Width / 2), 200)
 })
 $inicio = Get-Date
+$script:relancou = $false
+$script:conferido = 0
+$nomeInstalador = if ($Instalador) { [System.IO.Path]::GetFileNameWithoutExtension($Instalador) } else { '' }
 $relogio = New-Object System.Windows.Forms.Timer
 $relogio.Interval = 30
 $relogio.Add_Tick({
   $script:angulo = ($script:angulo + 6) % 360
   $janela.Invalidate()
-  if ((Test-Path -LiteralPath $Pronto) -or ((Get-Date) - $inicio).TotalSeconds -gt 90) { $relogio.Stop(); $janela.Close() }
+  $segundos = ((Get-Date) - $inicio).TotalSeconds
+  if ((Test-Path -LiteralPath $Pronto) -or $segundos -gt 90) { $relogio.Stop(); $janela.Close(); return }
+  # Uma conferência por segundo depois dos 20 s: o instalador ainda rodando = espera; terminou sem abrir o app = abre.
+  # Sem saber qual é o instalador, não abre nada (abrir no meio da cópia dos arquivos é pior que não reabrir).
+  if ($App -and $nomeInstalador -and -not $script:relancou -and $segundos -gt 20 -and [int]$segundos -ne $script:conferido) {
+    $script:conferido = [int]$segundos
+    # Pelo nome do processo (leva a versão); um caminho ilegível nunca vira "já terminou".
+    $instalando = @(Get-Process -Name $nomeInstalador -ErrorAction SilentlyContinue).Count -gt 0
+    if (-not $instalando -and (Test-Path -LiteralPath $App)) {
+      $script:relancou = $true
+      try {
+        Start-Process -FilePath $App -ErrorAction Stop
+        $linha = 'atualizacao: a janela de espera abriu o app'
+      } catch {
+        $linha = 'atualizacao: a janela de espera nao conseguiu abrir o app'
+      }
+      if ($Registro) { Add-Content -LiteralPath $Registro -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $linha) -ErrorAction SilentlyContinue }
+    }
+  }
 })
 $janela.Add_Shown({ $relogio.Start() })
 [System.Windows.Forms.Application]::Run($janela)
@@ -78,7 +102,17 @@ const iniciarPadrao: Iniciar = (comando, argumentos) => {
 };
 
 /** Abre a janela de espera (Windows; no Linux, só no .deb). Falhar aqui nunca impede a atualização. */
-export function abrirEsperaAtualizacao(opcoes: { plataforma: NodeJS.Platform; icone: string; pacote?: string; pasta?: string; iniciar?: Iniciar }): boolean {
+export function abrirEsperaAtualizacao(opcoes: {
+  plataforma: NodeJS.Platform;
+  icone: string;
+  pacote?: string;
+  pasta?: string;
+  iniciar?: Iniciar;
+  /** Windows: o exe do app, o instalador baixado e o log (para abrir o app se o instalador não abrir). */
+  app?: string;
+  instalador?: string | null;
+  registro?: string;
+}): boolean {
   const linux = opcoes.plataforma === 'linux' && opcoes.pacote === 'deb';
   if (opcoes.plataforma !== 'win32' && !linux) return false;
   const pasta = opcoes.pasta ?? tmpdir();
@@ -101,7 +135,27 @@ export function abrirEsperaAtualizacao(opcoes: { plataforma: NodeJS.Platform; ic
     writeFileSync(script, SCRIPT_ESPERA, 'utf8');
     // Cópia fora da pasta do app: o instalador troca os arquivos dela enquanto a janela está aberta.
     copyFileSync(opcoes.icone, icone);
-    (opcoes.iniciar ?? iniciarPadrao)('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-STA', '-File', script, '-Icone', icone, '-Pronto', pronto]);
+    const extras = [
+      ...(opcoes.app ? ['-App', opcoes.app] : []),
+      ...(opcoes.instalador ? ['-Instalador', opcoes.instalador] : []),
+      ...(opcoes.registro ? ['-Registro', opcoes.registro] : []),
+    ];
+    (opcoes.iniciar ?? iniciarPadrao)('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-WindowStyle',
+      'Hidden',
+      '-STA',
+      '-File',
+      script,
+      '-Icone',
+      icone,
+      '-Pronto',
+      pronto,
+      ...extras,
+    ]);
     return true;
   } catch (erro) {
     console.warn('Não foi possível abrir a janela de espera da atualização:', erro);

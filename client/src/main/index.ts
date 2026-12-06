@@ -11,7 +11,7 @@ import { criarNotificacoes } from './notificacoes';
 import { criarAtalhos, type Modificadores } from './atalhos';
 import { criarOciosidade } from './ociosidade';
 import { criarAtividade, lerAtividadeDoSistema } from './atividade';
-import { criarRegistro } from './registro';
+import { ARQUIVO_REGISTRO, criarRegistro } from './registro';
 import { registrarCaptura } from './captura';
 import { criarEstadoGif, filtrarRede } from './rede';
 import { integrarSistema } from './integracao';
@@ -73,6 +73,12 @@ function mostrarJanela() {
   conferirAtualizacao();
 }
 
+// Log do app (tofalany.log na pasta de logs): aberturas, falhas da atividade e da atualização, sem nomes de processo
+// nem músicas. bug-app-nao-reabre-apos-atualizar: a abertura e a saída por instância duplicada ficam registradas.
+const pastaLogs = app.getPath('logs');
+const registrar = criarRegistro(pastaLogs);
+if (app.isPackaged) registrar('abertura', `versao ${app.getVersion()}${process.argv.includes('--updated') ? ' depois de atualizar' : ''}`);
+
 const links = prepararLinks(
   () => mostrarJanela(),
   (convite) => {
@@ -80,6 +86,7 @@ const links = prepararLinks(
     janelaPrincipal.webContents.send('deeplink:convite', convite);
     return true;
   },
+  () => app.isPackaged && registrar('abertura', 'outra instancia ja aberta, esta sai'),
 );
 
 function criarJanela(): BrowserWindow {
@@ -280,9 +287,7 @@ if (links.principal) {
     atalhos.definir(configuracoes.ler().atalhos);
     atalhos.definirSons(combosSons(configuracoes.ler().atalhosSons ?? ATALHOS_SONS_PADRAO));
     // Backlog v2, 1d: confere as releases do GitHub e avisa a janela (só no app empacotado).
-    // Log do app (tofalany.log na pasta de logs): falhas da atividade e da atualização, sem nomes de processo nem músicas.
-    const registrar = criarRegistro(app.getPath('logs'));
-    conferirAtualizacao = iniciarAtualizacao(() => janelaPrincipal, registrar).conferir;
+    conferirAtualizacao = iniciarAtualizacao(() => janelaPrincipal, registrar, { arquivoRegistro: join(pastaLogs, ARQUIVO_REGISTRO) }).conferir;
     app.on('will-quit', () => atalhos.parar());
     // RN-25: ocioso há 10 min → ausente (o renderer avisa o servidor).
     let ociosoForcado: number | undefined;

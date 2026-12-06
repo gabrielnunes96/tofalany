@@ -27,8 +27,10 @@ export interface Links {
  * - Uma instância por pasta de dados: o link aberto com o app já rodando vai para a janela existente.
  * - Link que chega antes do renderer estar pronto fica guardado (não se perde).
  */
-export function prepararLinks(focar: () => void, enviar: (convite: ConviteLink) => boolean): Links {
+export function prepararLinks(focar: () => void, enviar: (convite: ConviteLink) => boolean, aoRecusar: () => void = () => undefined): Links {
   if (!app.requestSingleInstanceLock()) {
+    // bug-app-nao-reabre-apos-atualizar: esta saída era silenciosa; agora fica no log.
+    aoRecusar();
     app.exit(0);
     return { principal: false, pegarPendente: () => undefined, rendererSaiu: () => undefined };
   }

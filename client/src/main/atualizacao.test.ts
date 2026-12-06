@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ipc = vi.hoisted(() => new Map<string, (...a: unknown[]) => unknown>());
 const atualizador = vi.hoisted(() => ({ atual: null as null | (EventEmitter & { checkForUpdates: ReturnType<typeof vi.fn> }) }));
 const eletron = vi.hoisted(() => ({ empacotado: false }));
+const espera = vi.hoisted(() => ({ abrir: (() => undefined) as (...a: unknown[]) => unknown }));
 
 vi.mock('electron', () => ({
   app: {
@@ -20,7 +21,7 @@ vi.mock('electron-updater', () => ({
     return atualizador.atual;
   },
 }));
-vi.mock('./espera-atualizacao', () => ({ abrirEsperaAtualizacao: () => undefined }));
+vi.mock('./espera-atualizacao', () => ({ abrirEsperaAtualizacao: (...a: unknown[]) => espera.abrir(...a) }));
 vi.mock('./bandeja', () => ({ caminhoIcone: () => '' }));
 
 const { podeAtualizarSozinho, iniciarAtualizacao } = await import('./atualizacao');
@@ -161,5 +162,36 @@ describe('Atualizar o app na hora (qualidade-de-vida, RF-5, T-6)', () => {
     atualizador.atual!.emit('update-downloaded', { version: '0.18.0' });
     atualizador.atual!.emit('update-downloaded', { version: '0.18.1' });
     expect(enviados.at(-1)).toEqual(['atualizacao:estado', { versao: '0.18.1', modo: 'reiniciar' }]);
+  });
+});
+
+describe('Reiniciar e atualizar: o app reabre (bug-app-nao-reabre-apos-atualizar)', () => {
+  const quadro = {};
+  const evento = { senderFrame: quadro };
+  const janela = () => ({ isDestroyed: () => false, webContents: { mainFrame: quadro, send: () => undefined } });
+
+  beforeEach(() => {
+    ipc.clear();
+    eletron.empacotado = true;
+    plataforma('win32');
+    atualizador.atual = Object.assign(new EventEmitter(), { checkForUpdates: vi.fn(), quitAndInstall: vi.fn() });
+  });
+  afterEach(() => {
+    Object.defineProperty(process, 'platform', plataformaOriginal);
+    espera.abrir = () => undefined;
+  });
+
+  it('a janela de espera recebe o app, o instalador baixado e o log, para abrir o app se o instalador não abrir; o log registra a instalação', async () => {
+    const abrir = vi.fn();
+    espera.abrir = abrir;
+    const registrar = vi.fn();
+    iniciarAtualizacao(janela as never, registrar, { arquivoRegistro: '/logs/tofalany.log' });
+    atualizador.atual!.emit('update-downloaded', { version: '0.22.0', downloadedFile: '/cache/pending/ToFalany-Setup-0.22.0.exe' });
+    await ipc.get('atualizacao:instalar')!(evento);
+    expect(abrir).toHaveBeenCalledWith(
+      expect.objectContaining({ plataforma: 'win32', app: process.execPath, instalador: '/cache/pending/ToFalany-Setup-0.22.0.exe', registro: '/logs/tofalany.log' }),
+    );
+    expect((atualizador.atual as unknown as { quitAndInstall: ReturnType<typeof vi.fn> }).quitAndInstall).toHaveBeenCalledWith(true, true);
+    expect(registrar).toHaveBeenCalledWith('atualizacao', 'instalar 0.22.0');
   });
 });

@@ -46,8 +46,11 @@ function lerTipoPacote(): string | undefined {
 export function iniciarAtualizacao(
   obterJanela: () => BrowserWindow | undefined,
   registrar: (area: string, motivo: string) => void = () => undefined,
+  opcoes: { arquivoRegistro?: string } = {},
 ): { conferir(): void } {
   let estado: EstadoAtualizacao | null = null;
+  /** O instalador baixado (vem no 'update-downloaded'): a janela de espera só abre o app depois que ele fechar. */
+  let instalador: string | null = null;
   // RF-5: "Atualizar o app" em andamento (do clique até a pessoa instalar ou recusar).
   let pedido = false;
   const paraJanela = (canal: string, valor: unknown) => {
@@ -69,7 +72,16 @@ export function iniciarAtualizacao(
   ipcMain.handle('atualizacao:instalar', (e) => {
     if (!daJanela(e) || estado?.modo !== 'reiniciar') return;
     // Backlog 18 e 21: a janela de espera cobre o tempo do instalador (Windows) ou da senha e do dpkg (.deb).
-    abrirEsperaAtualizacao({ plataforma: process.platform, icone: caminhoIcone(), pacote: lerTipoPacote() });
+    registrar('atualizacao', `instalar ${estado.versao}`);
+    abrirEsperaAtualizacao({
+      plataforma: process.platform,
+      icone: caminhoIcone(),
+      pacote: lerTipoPacote(),
+      // bug-app-nao-reabre-apos-atualizar: se o instalador não reabrir o app, a janela de espera abre.
+      app: process.execPath,
+      instalador,
+      registro: opcoes.arquivoRegistro,
+    });
     autoUpdater.quitAndInstall(true, true);
   });
 
@@ -116,6 +128,7 @@ export function iniciarAtualizacao(
     if (!sozinho) enviar({ versao: info.version, modo: 'pagina', ...(pedido ? { pedido: true } : {}) });
   });
   autoUpdater.on('update-downloaded', (info) => {
+    instalador = info.downloadedFile ?? null;
     // A marca vale para esta versão só: zera ao entregar.
     const doPedido = pedido;
     pedido = false;

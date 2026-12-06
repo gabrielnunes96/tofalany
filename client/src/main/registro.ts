@@ -11,8 +11,11 @@ export type Registrar = (area: string, motivo: string) => void;
  * atividade roda a cada 20 s).
  * Quem chama passa só motivos fixos: nada de nomes de processo, títulos de janela ou músicas (RN-9).
  */
+/** Nome do log dentro da pasta de logs do app. */
+export const ARQUIVO_REGISTRO = 'tofalany.log';
+
 export function criarRegistro(pasta: string, { agora = () => new Date(), maxBytes = 1024 * 1024 } = {}): Registrar {
-  const arquivo = join(pasta, 'tofalany.log');
+  const arquivo = join(pasta, ARQUIVO_REGISTRO);
   // Última linha de cada parte ("atividade: jogo", "atividade: musica"): falhas de partes diferentes na mesma rodada
   // não se alternam no arquivo a cada 20 s.
   const ultimas = new Map<string, string>();
