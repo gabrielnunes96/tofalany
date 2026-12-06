@@ -4,7 +4,7 @@ import type { Banco } from '../db/banco.js';
 import type { Config } from '../config.js';
 import { ErroHttp } from '../erros.js';
 import { exigirSessao } from '../auth/sessao-http.js';
-import { comprar, estadoLoja, extrato } from '../dominio/loja.js';
+import { comprar, extrato } from '../dominio/loja.js';
 import { audiosAVenda, buscarAudio } from '../dominio/audios-loja.js';
 import { criarLimitador } from '../auth/limitador.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
@@ -31,7 +31,7 @@ export function registrarRotasLoja(app: FastifyInstance, banco: Banco, config: C
   app.get('/api/loja', { preHandler: daConta }, async (req): Promise<CatalogoLojaDto> => ({
     precos: config.pontos.precos,
     pontosPorMinuto: config.pontos.porMinuto,
-    estado: estadoLoja(banco, req.usuarioId!),
+    estado: tempoReal.estadoLoja(req.usuarioId!),
     audios: audiosAVenda(banco),
   }));
 
@@ -53,7 +53,7 @@ export function registrarRotasLoja(app: FastifyInstance, banco: Banco, config: C
       req.log.info({ usuarioId: req.usuarioId!, item, valor, saldo: estado.saldo }, 'compra na loja');
       tempoReal.avisarLoja(req.usuarioId!);
       if (item.tipo === 'audio') tempoReal.avisarAudiosLoja();
-      return estado;
+      return tempoReal.estadoLoja(req.usuarioId!);
     } catch (erro) {
       if (erro instanceof ErroHttp && erro.codigo === 'saldo_insuficiente') req.log.warn({ usuarioId: req.usuarioId!, item }, 'compra recusada: saldo insuficiente');
       throw erro;

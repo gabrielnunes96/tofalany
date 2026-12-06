@@ -10,6 +10,7 @@ import {
   QUALIDADES_VALE,
   type ItemLoja,
   type LojaEstadoDto,
+  type PocaoAtivaDto,
   type MovimentoDto,
   type PrecosLoja,
   type QualidadeTela,
@@ -24,6 +25,7 @@ import { ehAdminDaInstalacao } from './comunidades.js';
 import { idsDaConta } from './audios-loja.js';
 import { diaAnterior, diaDe } from './dia.js';
 import type { Config } from '../config.js';
+import type { ContextoConta } from '../realtime/pontos.js';
 
 const saldoDe = (banco: Banco, usuarioId: number): number =>
   (banco.prepare('SELECT saldo FROM pontos_saldos WHERE usuario_id = ?').get(usuarioId) as { saldo: number } | undefined)?.saldo ?? 0;
@@ -33,16 +35,58 @@ const valesDe = (banco: Banco, usuarioId: number): ValeDto[] =>
     (v) => ({ qualidade: v.qualidade, expiraEm: v.expira_em }),
   );
 
-/** Saldo, temas comprados e vales ainda válidos; o administrador da instalação tem tudo liberado (RN-11). */
-export function estadoLoja(banco: Banco, usuarioId: number, agora: number = Date.now()): LojaEstadoDto {
+/** pocoes-e-bonus (RN-10): contas com poção de grupo ativa. */
+export function compradoresGrupo(banco: Banco): Set<number> {
+  return new Set((banco.prepare("SELECT usuario_id FROM pocoes_ativas WHERE tipo = 'grupo'").all() as { usuario_id: number }[]).map((l) => l.usuario_id));
+}
+
+/** pocoes-e-bonus: o que o estado da loja mostra além do banco (vem do contador e da atividade, em memória). */
+export interface ExtraEstado {
+  cfg: ConfigPontos;
+  conta: ContextoConta;
+  jogoDetectado: boolean;
+}
+
+/**
+ * Saldo, temas comprados e vales ainda válidos; o administrador da instalação tem tudo liberado (RN-11).
+ * Com `extra` (pocoes-e-bonus RF-6): poções, escudo, sequência e bônus do momento. Esses campos só vão quando valem
+ * algo: ausente = não tem (o estado vai a cada minuto em voz).
+ */
+export function estadoLoja(banco: Banco, usuarioId: number, agora: number = Date.now(), extra?: ExtraEstado): LojaEstadoDto {
   const temas = (banco.prepare('SELECT tema FROM loja_temas WHERE usuario_id = ? ORDER BY comprado_em').all(usuarioId) as { tema: TemaLoja }[]).map((t) => t.tema);
-  return {
+  const estado: LojaEstadoDto = {
     saldo: saldoDe(banco, usuarioId),
     temas,
     vales: valesDe(banco, usuarioId).filter((v) => v.expiraEm > agora),
     tudoLiberado: ehAdminDaInstalacao(banco, usuarioId),
     audiosIds: idsDaConta(banco, usuarioId),
   };
+  if (!extra) return estado;
+  const { cfg, conta } = extra;
+  const proprias = banco.prepare('SELECT tipo, minutos_restantes FROM pocoes_ativas WHERE usuario_id = ? ORDER BY tipo DESC').all(usuarioId) as {
+    tipo: 'impulso' | 'grupo';
+    minutos_restantes: number;
+  }[];
+  const pocoes: PocaoAtivaDto[] = [
+    ...proprias.map((p) => ({
+      tipo: p.tipo,
+      multiplicador: (p.tipo === 'impulso' ? cfg.pocoes.impulsoMilesimos : cfg.pocoes.grupoMilesimos) / 1000,
+      minutosRestantes: p.minutos_restantes,
+    })),
+    ...conta.grupos.map((g) => ({ tipo: 'grupo' as const, multiplicador: g.milesimos / 1000, deId: g.deId })),
+  ];
+  if (pocoes.length > 0) estado.pocoes = pocoes;
+  const linha = banco.prepare('SELECT escudo, seq_dias, seq_ultimo_dia, dia_atual, minutos_dia FROM pontos_saldos WHERE usuario_id = ?').get(usuarioId) as
+    | (LinhaSequencia & { escudo: number })
+    | undefined;
+  if (linha?.escudo) estado.escudo = true;
+  if (linha) {
+    const seq = sequencia(linha, diaDe(agora), 0, cfg.bonus);
+    if (seq.dias > 0 || seq.bonusPct > 0) estado.sequencia = { dias: seq.dias, bonusPct: seq.bonusPct };
+  }
+  if (conta.bonusAgora.transmissao || conta.bonusAgora.juntos) estado.bonusAgora = { ...conta.bonusAgora };
+  if (extra.jogoDetectado) estado.jogoDetectado = true;
+  return estado;
 }
 
 /**
