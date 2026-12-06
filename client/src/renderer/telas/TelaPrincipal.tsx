@@ -2723,6 +2723,7 @@ function TelaDoServidor({
                     aoComprar={acoes.definirPontos}
                     aoVoltar={voltar}
                     comPocoes={!!recursos.pocoes}
+                    regrasBonus={regrasBonus}
                   />
                 ) : vistaAtual === 'sons' ? (
                   <TelaSons sons={sons} servidorUrl={servidorUrl} api={api} aoSalvar={acoes.salvarSom} aoRemover={acoes.tirarSom} aoVoltar={voltar} />
