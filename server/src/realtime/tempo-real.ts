@@ -1,5 +1,5 @@
 import { listarFuncoes } from '../dominio/funcoes.js';
-import { creditar, estadoLoja } from '../dominio/loja.js';
+import { creditarVoz, estadoLoja } from '../dominio/loja.js';
 import { criarPontos } from './pontos.js';
 import type { FastifyInstance } from 'fastify';
 import { Server, type Socket } from 'socket.io';
@@ -315,8 +315,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
     // mover-e-afk (RN-14): tempo na sala de AFK não conta pontos.
     participantes: () => voz.participantes().filter((p) => !ehSalaAfk(banco, p.canalVozId)),
     minutoMs: config.pontos.minutoMs,
-    porMinuto: config.pontos.porMinuto,
-    creditar: (u, n, movimentoId) => creditar(banco, u, n, movimentoId),
+    creditar: (u, minutos, movimentoId) => creditarVoz(banco, u, { minutos, bonusPct: 0, grupoMilesimos: 1000 }, movimentoId, config.pontos),
     avisar: (u) => io.to(salaUsuario(u)).emit('loja:estado', estadoLoja(banco, u)),
     registrarErro: (e) => app.log.error(e),
   });

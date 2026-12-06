@@ -22,6 +22,8 @@ import type { Banco } from '../db/banco.js';
 import { ErroHttp } from '../erros.js';
 import { ehAdminDaInstalacao } from './comunidades.js';
 import { idsDaConta } from './audios-loja.js';
+import { diaAnterior, diaDe } from './dia.js';
+import type { Config } from '../config.js';
 
 const saldoDe = (banco: Banco, usuarioId: number): number =>
   (banco.prepare('SELECT saldo FROM pontos_saldos WHERE usuario_id = ?').get(usuarioId) as { saldo: number } | undefined)?.saldo ?? 0;
@@ -63,13 +65,99 @@ export function creditar(banco: Banco, usuarioId: number, pontos: number, movime
     banco
       .prepare('INSERT INTO pontos_saldos (usuario_id, saldo, atualizado_em) VALUES (?, ?, ?) ON CONFLICT(usuario_id) DO UPDATE SET saldo = saldo + excluded.saldo, atualizado_em = excluded.atualizado_em')
       .run(usuarioId, pontos, agora);
-    if (movimentoId !== null) {
-      const r = banco.prepare("UPDATE pontos_movimentos SET valor = valor + ?, atualizado_em = ? WHERE id = ? AND usuario_id = ? AND tipo = 'ganho'").run(pontos, agora, movimentoId, usuarioId);
-      if (r.changes === 1) return movimentoId;
-    }
-    return Number(
-      banco.prepare("INSERT INTO pontos_movimentos (usuario_id, tipo, item, valor, criado_em, atualizado_em) VALUES (?, 'ganho', NULL, ?, ?, ?)").run(usuarioId, pontos, agora, agora).lastInsertRowid,
+    return linhaDeGanho(banco, usuarioId, pontos, movimentoId, agora);
+  })();
+}
+
+/** Soma `pontos` à linha de ganho da sessão (RF-9) ou abre outra; chamada dentro da transação do crédito. */
+function linhaDeGanho(banco: Banco, usuarioId: number, pontos: number, movimentoId: number | null, agora: number): number {
+  if (movimentoId !== null) {
+    const r = banco.prepare("UPDATE pontos_movimentos SET valor = valor + ?, atualizado_em = ? WHERE id = ? AND usuario_id = ? AND tipo = 'ganho'").run(pontos, agora, movimentoId, usuarioId);
+    if (r.changes === 1) return movimentoId;
+  }
+  return Number(
+    banco.prepare("INSERT INTO pontos_movimentos (usuario_id, tipo, item, valor, criado_em, atualizado_em) VALUES (?, 'ganho', NULL, ?, ?, ?)").run(usuarioId, pontos, agora, agora).lastInsertRowid,
+  );
+}
+
+/** pocoes-e-bonus: o que o crédito de voz precisa da configuração. */
+export type ConfigPontos = Pick<Config['pontos'], 'porMinuto' | 'bonus' | 'pocoes'>;
+
+/** Colunas da sequência diária em `pontos_saldos` (migração 027). */
+export interface LinhaSequencia {
+  seq_dias: number;
+  seq_ultimo_dia: string | null;
+  dia_atual: string | null;
+  minutos_dia: number;
+}
+
+/**
+ * Sequência diária (pocoes-e-bonus RN-6, RN-7): `bonusPct` vale para os minutos de hoje (+10% por dia seguido antes de
+ * hoje, até o teto); hoje entra na sequência quando soma `minutosDia` válidos. Devolve também a linha nova.
+ */
+export function sequencia(l: LinhaSequencia, hoje: string, minutos: number, cfg: ConfigPontos['bonus']): { bonusPct: number; dias: number; linha: LinhaSequencia } {
+  const ontem = diaAnterior(hoje);
+  const ateOntem = l.seq_ultimo_dia === ontem ? l.seq_dias : l.seq_ultimo_dia === hoje ? l.seq_dias - 1 : 0;
+  const minutosDia = (l.dia_atual === hoje ? l.minutos_dia : 0) + minutos;
+  const contaHoje = l.seq_ultimo_dia === hoje || minutosDia >= cfg.minutosDia;
+  return {
+    bonusPct: Math.min(ateOntem * cfg.sequenciaPctDia, cfg.sequenciaMaxPct),
+    dias: contaHoje ? ateOntem + 1 : ateOntem,
+    linha: { seq_dias: contaHoje ? ateOntem + 1 : l.seq_dias, seq_ultimo_dia: contaHoje ? hoje : l.seq_ultimo_dia, dia_atual: hoje, minutos_dia: minutosDia },
+  };
+}
+
+/** Bônus do momento vindos do contador (pocoes-e-bonus T3) e a poção de grupo de outra pessoa do canal, em milésimos. */
+export interface ContextoCredito {
+  minutos: number;
+  /** Transmissão com jogo + jogando juntos, em % sobre o ganho base. */
+  bonusPct: number;
+  /** Maior poção de grupo de outra pessoa do canal que vale para esta conta agora (1000 = nenhuma). */
+  grupoMilesimos: number;
+}
+
+/**
+ * Crédito de voz (pocoes-e-bonus RN-1, RN-6, RN-8 a RN-11), numa transação: ganho = base × (1 + bônus + sequência) ×
+ * maior multiplicador (impulso, grupo próprio ou de outra pessoa do canal), minuto a minuto; consome os minutos de todas
+ * as poções da conta; a fração em milésimos fica guardada até completar um ponto. A linha de ganho da sessão (RF-9) recebe
+ * só a parte inteira. Devolve o id da linha, como `creditar`.
+ */
+export function creditarVoz(banco: Banco, usuarioId: number, ctx: ContextoCredito, movimentoId: number | null, cfg: ConfigPontos, agora: number = Date.now()): number | null {
+  if (!Number.isInteger(ctx.minutos) || ctx.minutos <= 0) return movimentoId;
+  return banco.transaction(() => {
+    const linha = (banco.prepare('SELECT fracao_milesimos, seq_dias, seq_ultimo_dia, dia_atual, minutos_dia FROM pontos_saldos WHERE usuario_id = ?').get(usuarioId) as
+      | (LinhaSequencia & { fracao_milesimos: number })
+      | undefined) ?? { fracao_milesimos: 0, seq_dias: 0, seq_ultimo_dia: null, dia_atual: null, minutos_dia: 0 };
+    // O dia é o do crédito: um minuto feito antes da meia-noite pode cair no dia novo se o tique vier depois (até 15 s).
+    const seq = sequencia(linha, diaDe(agora), ctx.minutos, cfg.bonus);
+    const pocoes = new Map(
+      (banco.prepare('SELECT tipo, minutos_restantes FROM pocoes_ativas WHERE usuario_id = ?').all(usuarioId) as { tipo: 'impulso' | 'grupo'; minutos_restantes: number }[]).map(
+        (p) => [p.tipo, p.minutos_restantes],
+      ),
     );
+    const impulso = pocoes.get('impulso') ?? 0;
+    const grupo = pocoes.get('grupo') ?? 0;
+    const pct = 100 + ctx.bonusPct + seq.bonusPct;
+    let ganhoMil = 0;
+    for (let m = 0; m < ctx.minutos; m++) {
+      const mult = Math.max(m < impulso ? cfg.pocoes.impulsoMilesimos : 1000, m < grupo ? cfg.pocoes.grupoMilesimos : 1000, ctx.grupoMilesimos);
+      ganhoMil += Math.floor((cfg.porMinuto * pct * mult) / 100);
+    }
+    // RN-11: todas as poções da conta correm, mesmo a que não prevaleceu; a que acaba some (o CHECK não deixa chegar a 0).
+    if (pocoes.size > 0) {
+      banco.prepare('DELETE FROM pocoes_ativas WHERE usuario_id = ? AND minutos_restantes <= ?').run(usuarioId, ctx.minutos);
+      banco.prepare('UPDATE pocoes_ativas SET minutos_restantes = minutos_restantes - ?, atualizado_em = ? WHERE usuario_id = ?').run(ctx.minutos, agora, usuarioId);
+    }
+    const total = linha.fracao_milesimos + ganhoMil;
+    const pontos = Math.floor(total / 1000);
+    banco
+      .prepare(
+        `INSERT INTO pontos_saldos (usuario_id, saldo, atualizado_em, fracao_milesimos, seq_dias, seq_ultimo_dia, dia_atual, minutos_dia) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(usuario_id) DO UPDATE SET saldo = saldo + excluded.saldo, atualizado_em = excluded.atualizado_em, fracao_milesimos = excluded.fracao_milesimos,
+           seq_dias = excluded.seq_dias, seq_ultimo_dia = excluded.seq_ultimo_dia, dia_atual = excluded.dia_atual, minutos_dia = excluded.minutos_dia`,
+      )
+      .run(usuarioId, pontos, agora, total % 1000, seq.linha.seq_dias, seq.linha.seq_ultimo_dia, seq.linha.dia_atual, seq.linha.minutos_dia);
+    return pontos > 0 ? linhaDeGanho(banco, usuarioId, pontos, movimentoId, agora) : movimentoId;
   })();
 }
 

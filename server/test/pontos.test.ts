@@ -26,7 +26,6 @@ describe('contador de pontos (unitário, relógio fixo)', () => {
     const pontos = criarPontos({
       participantes: () => lista,
       minutoMs: 60_000,
-      porMinuto: 1,
       creditar: (u, n, mov) => {
         creditos.push([u, n, mov]);
         return mov ?? proximo++;
@@ -69,7 +68,6 @@ describe('contador de pontos (unitário, relógio fixo)', () => {
     const pontos = criarPontos({
       participantes: lista,
       minutoMs: 60_000,
-      porMinuto: 1,
       creditar:
         creditar ??
         ((u, n, mov) => {

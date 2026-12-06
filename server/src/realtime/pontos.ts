@@ -14,9 +14,11 @@ export interface Participante {
 export interface OpcoesPontos {
   participantes: () => Participante[];
   minutoMs: number;
-  porMinuto: number;
-  /** Credita e devolve a linha de ganho da sessão (dominio/loja.creditar). */
-  creditar: (usuarioId: number, pontos: number, movimentoId: number | null) => number | null;
+  /**
+   * Credita os minutos completos e devolve a linha de ganho da sessão (dominio/loja.creditarVoz: o ganho por minuto,
+   * os bônus e as poções são calculados lá).
+   */
+  creditar: (usuarioId: number, minutos: number, movimentoId: number | null) => number | null;
   /** O saldo mudou: avisa as conexões da conta. */
   avisar: (usuarioId: number) => void;
   registrarErro: (e: unknown) => void;
@@ -45,7 +47,7 @@ export function criarPontos(opcoes: OpcoesPontos): Pontos {
     const minutos = Math.floor((instante - trecho.inicio) / opcoes.minutoMs);
     if (minutos <= 0) return;
     // Só avança o início depois de gravar: se o banco falhar, os minutos ficam para a próxima vez.
-    trecho.movimentoId = opcoes.creditar(usuarioId, minutos * opcoes.porMinuto, trecho.movimentoId);
+    trecho.movimentoId = opcoes.creditar(usuarioId, minutos, trecho.movimentoId);
     trecho.inicio += minutos * opcoes.minutoMs;
     opcoes.avisar(usuarioId);
   }
