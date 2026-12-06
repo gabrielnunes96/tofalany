@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Poções animadas: protótipo dos frascos</title>
+<style>
+  /* Cores do tema padrão (Neon da Madrugada), copiadas de client/src/renderer/estilos/base.css. */
+  :root {
+    color-scheme: dark;
+    --cor-fundo: #0b0914; --cor-superficie: #151225; --cor-superficie-2: #1d1932;
+    --cor-borda: rgba(180, 160, 255, 0.12);
+    --cor-texto: #efeaff; --cor-texto-suave: #a9a1d0;
+    --texto-xs: 11px; --texto-sm: 12.5px;
+    --raio-g: 16px; --e-2: 8px; --e-3: 12px; --e-4: 16px;
+    --fonte-texto: system-ui, 'Segoe UI', Ubuntu, 'Noto Sans', sans-serif;
+  }
+  body { margin: 0; padding: var(--e-4); background: var(--cor-fundo); color: var(--cor-texto); font-family: var(--fonte-texto); }
+  .fileira { display: flex; gap: var(--e-3); margin-bottom: var(--e-4); }
+  .celula {
+    box-sizing: border-box; width: 220px; height: 260px; flex: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-3);
+    background: var(--cor-superficie-2); border: 1px solid var(--cor-borda); border-radius: var(--raio-g);
+  }
+  .celula span { font-size: var(--texto-sm); font-weight: 600; color: var(--cor-texto-suave); }
+  /* Fileira de conferência: fundo claro (o frasco precisa se ver nos dois). */
+  .fileira.clara .celula { background: #f4f1fb; border-color: rgba(40, 20, 90, 0.12); }
+  .fileira.clara .celula span { color: #3d3560; }
+  h1 { font-size: var(--texto-sm); font-weight: 600; color: var(--cor-texto-suave); margin: 0 0 var(--e-2); }
+
+  /* ======================================================================
+     Frascos. Tudo o que é do frasco tem prefixo "frasco-" (vira componente React depois).
+     Ciclo comum: 8 s. Toda duração é 8 s ou 4 s (ondas sempre 8 s), e o GIF fecha o laço em 8 s.
+     ====================================================================== */
+  .frasco { display: block; height: 140px; width: auto; overflow: visible; }
+  .frasco * { transform-box: fill-box; transform-origin: center; }
+
+  /* Giro de vitrine: uma marca na superfície do vidro dá a volta no eixo vertical.
+     x = R·sen(θ), largura = cos(θ); some quando passa para trás (θ entre 90° e 270°).
+     --r é o raio do frasco na altura da marca. Marca do verso: mesmo giro, meio ciclo depois. */
+  .frasco-marca { animation: frasco-volta 8s linear infinite; }
+  .frasco-marca-verso { opacity: 0; animation: frasco-volta 8s linear -4s infinite; }
+  @keyframes frasco-volta {
+    0%     { transform: translateX(0) scaleX(1); opacity: 1; }
+    6.25%  { transform: translateX(calc(var(--r) * 0.383)) scaleX(0.924); opacity: 0.95; }
+    12.5%  { transform: translateX(calc(var(--r) * 0.707)) scaleX(0.707); opacity: 0.8; }
+    18.75% { transform: translateX(calc(var(--r) * 0.924)) scaleX(0.383); opacity: 0.45; }
+    25%    { transform: translateX(var(--r)) scaleX(0.05); opacity: 0; }
+    75%    { transform: translateX(calc(var(--r) * -1)) scaleX(0.05); opacity: 0; }
+    81.25% { transform: translateX(calc(var(--r) * -0.924)) scaleX(0.383); opacity: 0.45; }
+    87.5%  { transform: translateX(calc(var(--r) * -0.707)) scaleX(0.707); opacity: 0.8; }
+    93.75% { transform: translateX(calc(var(--r) * -0.383)) scaleX(0.924); opacity: 0.95; }
+    100%   { transform: translateX(0) scaleX(1); opacity: 1; }
+  }
+  /* Reflexo principal: a luz é fixa, ele só balança um pouco com o giro (dá volume sem parecer que a luz mudou). */
+  .frasco-reflexo { animation: frasco-reflexo 8s ease-in-out infinite; }
+  @keyframes frasco-reflexo { 50% { transform: translateX(3px); opacity: 0.7; } }
+  /* Superfície do líquido: onda que corre um comprimento de onda (--onda) por ciclo. */
+  .frasco-onda { animation: frasco-onda 8s linear infinite; }
+  .frasco-onda.lenta { animation-duration: 8s; }
+  @keyframes frasco-onda { to { transform: translateX(var(--onda)); } }
+  /* Brilho interno que respira. */
+  .frasco-pulso { animation: frasco-pulso 4s ease-in-out infinite; }
+  @keyframes frasco-pulso { 50% { opacity: 0.45; } }
+
+  /* Impulso: bolhas sobem, faíscas estalam. */
+  .frasco-bolha { opacity: 0; animation: frasco-bolha 4s cubic-bezier(0.4, 0, 0.8, 0.6) infinite; }
+  .frasco-bolha.devagar { animation-duration: 8s; }
+  @keyframes frasco-bolha {
+    0%   { transform: translateY(0) scale(0.5); opacity: 0; }
+    12%  { opacity: 0.9; }
+    85%  { opacity: 0.9; }
+    100% { transform: translateY(var(--sobe)) scale(1.1); opacity: 0; }
+  }
+  .frasco-faisca { opacity: 0; animation: frasco-faisca 4s ease-out infinite; }
+  @keyframes frasco-faisca {
+    0%   { transform: translateY(2px) scale(0) rotate(0deg); opacity: 0; }
+    12%  { transform: translateY(0) scale(1) rotate(45deg); opacity: 1; }
+    30%  { transform: translateY(-4px) scale(0) rotate(90deg); opacity: 0; }
+    100% { transform: translateY(-4px) scale(0); opacity: 0; }
+  }
+
+  /* Grupo: as bolinhas giram juntas em volta do centro. */
+  .frasco-roda { animation: frasco-roda 8s linear infinite; transform-box: view-box; transform-origin: 50px 104px; }
+  @keyframes frasco-roda { to { transform: rotate(360deg); } }
+  .frasco-roda circle { animation: frasco-respira 4s ease-in-out infinite; }
+  .frasco-roda circle:nth-child(2n) { animation-delay: -2s; }
+  @keyframes frasco-respira { 50% { transform: scale(0.8); } }
+
+  /* Caos: gotas grossas escorrem do gargalo, a gosma do topo incha, uma bolha estoura devagar. */
+  .frasco-gota { transform-origin: top; animation: frasco-gota 8s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+  @keyframes frasco-gota {
+    0%   { transform: scaleY(0.72); }
+    72%  { transform: scaleY(1); }
+    84%  { transform: scaleY(0.86); }
+    100% { transform: scaleY(0.72); }
+  }
+  .frasco-pingo { opacity: 0; animation: frasco-pingo 8s ease-in infinite; }
+  @keyframes frasco-pingo {
+    0%, 66% { transform: translateY(0) scale(0.6); opacity: 0; }
+    72%      { transform: translateY(0) scale(1); opacity: 1; }
+    100%     { transform: translateY(16px) scale(0.8, 1.25); opacity: 0; }
+  }
+  .frasco-gosma { transform-origin: bottom; animation: frasco-gosma 8s ease-in-out infinite; }
+  @keyframes frasco-gosma { 50% { transform: scale(1.04, 1.12); } }
+  .frasco-borbulha { opacity: 0; animation: frasco-borbulha 8s ease-in-out infinite; }
+  @keyframes frasco-borbulha {
+    0%, 30% { transform: scale(0); opacity: 0; }
+    40%     { opacity: 1; }
+    70%     { transform: scale(1); opacity: 1; }
+    74%     { transform: scale(1.25); opacity: 0; }
+    100%    { transform: scale(0); opacity: 0; }
+  }
+
+  /* Escudo: frasco chato, então o corpo inteiro estreita de lado (|cos θ|, nunca menos que a espessura). */
+  .frasco-achata { animation: frasco-achata 8s linear infinite; transform-box: view-box; transform-origin: 50px 84px; }
+  @keyframes frasco-achata {
+    0%, 50%, 100%  { transform: scaleX(1); }
+    6.25%, 43.75%, 56.25%, 93.75% { transform: scaleX(0.924); }
+    12.5%, 37.5%, 62.5%, 87.5%    { transform: scaleX(0.707); }
+    18.75%, 31.25%, 68.75%, 81.25% { transform: scaleX(0.4); }
+    25%, 75% { transform: scaleX(0.2); }
+  }
+  .frasco-quina { opacity: 0; animation: frasco-quina 8s linear infinite; }
+  @keyframes frasco-quina {
+    0%, 50%, 100% { opacity: 0; }
+    12.5%, 37.5%, 62.5%, 87.5% { opacity: 0.15; }
+    25%, 75% { opacity: 0.55; }
+  }
+  .frasco-frente { animation: frasco-frente 8s linear infinite; }
+  @keyframes frasco-frente {
+    0%, 100% { opacity: 1; }
+    12.5%, 87.5% { opacity: 0.8; }
+    18.75%, 81.25% { opacity: 0.3; }
+    25%, 75% { opacity: 0; }
+  }
+  .frasco-varre { animation: frasco-varre 4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+  @keyframes frasco-varre {
+    0%   { transform: translateX(0); }
+    55%  { transform: translateX(120px); }
+    100% { transform: translateX(120px); }
+  }
+
+  /* Larápio: fumaça sai da boca do saco; a moeda aparece, gira e some num estalo. */
+  .frasco-fumaca { opacity: 0; animation: frasco-fumaca 4s ease-out infinite; }
+  @keyframes frasco-fumaca {
+    0%   { transform: translate(0, 0) scale(0.3); opacity: 0; }
+    18%  { opacity: 0.95; }
+    100% { transform: translate(var(--dx), -24px) scale(1.7); opacity: 0; }
+  }
+  .frasco-moeda { animation: frasco-moeda 8s ease-in-out infinite; }
+  @keyframes frasco-moeda {
+    0%, 6%   { transform: translateY(5px) scale(0.4); opacity: 0; }
+    18%      { transform: translateY(0) scale(1); opacity: 1; }
+    64%      { transform: translateY(-2px) scale(1); opacity: 1; }
+    72%, 100% { transform: translateY(-6px) scale(0.2); opacity: 0; }
+  }
+  .frasco-moeda-giro { animation: frasco-moeda-giro 4s linear infinite; }
+  @keyframes frasco-moeda-giro {
+    0%, 100% { transform: scaleX(1); }
+    25%, 75% { transform: scaleX(0.12); }
+    50% { transform: scaleX(-1); }
+  }
+  .frasco-estalo { opacity: 0; animation: frasco-estalo 8s ease-out infinite; }
+  @keyframes frasco-estalo {
+    0%, 66% { transform: scale(0.3); opacity: 0; }
+    72%     { transform: scale(1); opacity: 1; }
+    84%, 100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  /* Movimento reduzido: frasco parado, de frente, sem efeitos. O estado sem animação já é "de frente". */
+  @media (prefers-reduced-motion: reduce) {
+    .frasco * { animation: none !important; }
+    .frasco-gota-extra { display: none; } /* parado, as quatro gotas ficariam umas sobre as outras de frente */
+  }
+</style>
+</head>
+<body>
+<h1>Fundo do tema padrão (neon)</h1>
+<div class="fileira">
+
+  <!-- ============================ IMPULSO ============================
+       Erlenmeyer (cone): base larga, sobe afunilando como um foguete. Líquido amarelo→laranja, bolhas e faíscas. -->
+  <div class="celula" id="pocao-impulso">
+    <svg class="frasco frasco-impulso" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="frasco-impulso-corpo"><path d="M42 26 V50 L15 117 Q11 128 23 128 H77 Q89 128 85 117 L58 50 V26 Z"/></clipPath>
+        <linearGradient id="frasco-impulso-liquido" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="128">
+          <stop offset="0" stop-color="#ffe066"/><stop offset="0.35" stop-color="#ffb020"/><stop offset="0.72" stop-color="#ff7a1a"/><stop offset="1" stop-color="#e2401c"/>
+        </linearGradient>
+        <radialGradient id="frasco-impulso-brilho"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.85"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+        <linearGradient id="frasco-impulso-rolha" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ff9a4d"/><stop offset="0.5" stop-color="#d9541a"/><stop offset="1" stop-color="#8f2f0c"/>
+        </linearGradient>
+        <linearGradient id="frasco-impulso-volume" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#000" stop-opacity="0.2"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/>
+        </linearGradient>
+        <linearGradient id="frasco-impulso-vidro" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.2" stop-color="#fff" stop-opacity="0.05"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.92" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="132" rx="36" ry="4.5" fill="#ff8a1f" opacity="0.3"/>
+      <ellipse cx="50" cy="131" rx="30" ry="2.6" fill="#000" opacity="0.4"/>
+      <path d="M42 26 V50 L15 117 Q11 128 23 128 H77 Q89 128 85 117 L58 50 V26 Z" fill="#140c24" opacity="0.32"/>
+      <g clip-path="url(#frasco-impulso-corpo)">
+        <path class="frasco-onda lenta" style="--onda:-24px" fill="#ffd23f" opacity="0.75" d="M-48 72 q6 -1.8 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 V140 H-48 Z"/>
+        <path class="frasco-onda" style="--onda:32px" fill="url(#frasco-impulso-liquido)" d="M-64 75 q8 -2.2 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V140 H-64 Z"/>
+        <ellipse class="frasco-pulso" cx="50" cy="110" rx="26" ry="16" fill="url(#frasco-impulso-brilho)"/>
+        <g fill="#fff6c8" fill-opacity="0.35" stroke="#fff6c8" stroke-width="0.8">
+          <circle class="frasco-bolha" style="--sobe:-42px" cx="38" cy="122" r="2"/>
+          <circle class="frasco-bolha devagar" style="--sobe:-44px; animation-delay:-2.6s" cx="47" cy="124" r="2.6"/>
+          <circle class="frasco-bolha" style="--sobe:-40px; animation-delay:-1.4s" cx="56" cy="121" r="1.6"/>
+          <circle class="frasco-bolha devagar" style="--sobe:-42px; animation-delay:-5.8s" cx="63" cy="123" r="2.2"/>
+          <circle class="frasco-bolha" style="--sobe:-30px; animation-delay:-3s" cx="44" cy="110" r="1.4"/>
+          <circle class="frasco-bolha devagar" style="--sobe:-30px; animation-delay:-0.8s" cx="58" cy="108" r="1.8"/>
+        </g>
+        <!-- faíscas dentro do líquido -->
+        <g fill="#fffbe0">
+          <g transform="translate(40 96)"><path class="frasco-faisca" style="animation-delay:-0.6s" d="M0 -3.5 L0.9 -0.9 L3.5 0 L0.9 0.9 L0 3.5 L-0.9 0.9 L-3.5 0 L-0.9 -0.9 Z"/></g>
+          <g transform="translate(62 102)"><path class="frasco-faisca" style="animation-delay:-2.6s" d="M0 -3 L0.8 -0.8 L3 0 L0.8 0.8 L0 3 L-0.8 0.8 L-3 0 L-0.8 -0.8 Z"/></g>
+        </g>
+        <rect x="0" y="0" width="100" height="140" fill="url(#frasco-impulso-volume)"/>
+        <!-- marcas no vidro: raio na frente, graduação atrás -->
+        <path class="frasco-marca" style="--r:24px" fill="#fffaf0" fill-opacity="0.7" stroke="#7a2a05" stroke-opacity="0.35" stroke-width="0.8" d="M53 86 L43 101 H50 L46 114 L58 97 H51 L55 86 Z"/>
+        <path class="frasco-marca-verso" style="--r:24px" fill="none" stroke="#fffaf0" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" d="M45 93 H55 M47 99 H53 M45 105 H55"/>
+      </g>
+      <path d="M42 26 V50 L15 117 Q11 128 23 128 H77 Q89 128 85 117 L58 50 V26 Z" fill="url(#frasco-impulso-vidro)"/>
+      <g class="frasco-reflexo" fill="none" stroke="#fff" stroke-linecap="round">
+        <path d="M39 58 L24 106" stroke-width="3" stroke-opacity="0.5"/>
+        <path d="M45 30 V46" stroke-width="1.6" stroke-opacity="0.45"/>
+      </g>
+      <path d="M42 26 V50 L15 117 Q11 128 23 128 H77 Q89 128 85 117 L58 50 V26 Z" fill="none" stroke="#0c0818" stroke-opacity="0.7" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M42 26 V50 L15 117 Q11 128 23 128 H77 Q89 128 85 117 L58 50 V26 Z" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="38.5" y="22" width="23" height="6" rx="3" fill="#ffe9d6" fill-opacity="0.3" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <rect x="42" y="9" width="16" height="15" rx="2.5" fill="url(#frasco-impulso-rolha)" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <path d="M43.5 12 H56.5" stroke="#ffd7b0" stroke-opacity="0.6" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- faíscas saindo da rolha -->
+      <g fill="#ffe680">
+        <g transform="translate(35 13)"><path class="frasco-faisca" d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z"/></g>
+        <g transform="translate(66 9)"><path class="frasco-faisca" style="animation-delay:-1.2s" d="M0 -4.5 L1.1 -1.1 L4.5 0 L1.1 1.1 L0 4.5 L-1.1 1.1 L-4.5 0 L-1.1 -1.1 Z"/></g>
+        <g transform="translate(57 3)"><path class="frasco-faisca" style="animation-delay:-2.4s" d="M0 -3 L0.8 -0.8 L3 0 L0.8 0.8 L0 3 L-0.8 0.8 L-3 0 L-0.8 -0.8 Z"/></g>
+        <g transform="translate(41 3)"><path class="frasco-faisca" style="animation-delay:-3.2s" d="M0 -3.5 L0.9 -0.9 L3.5 0 L0.9 0.9 L0 3.5 L-0.9 0.9 L-3.5 0 L-0.9 -0.9 Z"/></g>
+      </g>
+    </svg>
+    <span>Poção de Impulso</span>
+  </div>
+
+  <!-- ============================ GRUPO ============================
+       Balão de fundo redondo: uma esfera, como uma roda de amigos. Verde-água, bolinhas girando juntas. -->
+  <div class="celula" id="pocao-grupo">
+    <svg class="frasco frasco-grupo" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="frasco-grupo-corpo"><path d="M43 26 V56.7 A36 36 0 1 0 57 56.7 V26 Z"/></clipPath>
+        <linearGradient id="frasco-grupo-liquido" gradientUnits="userSpaceOnUse" x1="0" y1="76" x2="0" y2="128">
+          <stop offset="0" stop-color="#8ff7e0"/><stop offset="0.3" stop-color="#2fd9b9"/><stop offset="0.72" stop-color="#13a3a0"/><stop offset="1" stop-color="#0a6676"/>
+        </linearGradient>
+        <radialGradient id="frasco-grupo-brilho"><stop offset="0" stop-color="#d9fff6" stop-opacity="0.7"/><stop offset="1" stop-color="#d9fff6" stop-opacity="0"/></radialGradient>
+        <radialGradient id="frasco-grupo-tampa" cx="0.35" cy="0.35" r="0.7">
+          <stop offset="0" stop-color="#e6fffa"/><stop offset="0.45" stop-color="#5fe6cc"/><stop offset="1" stop-color="#0d7f80"/>
+        </radialGradient>
+        <radialGradient id="frasco-grupo-volume" cx="0.42" cy="0.4" r="0.62">
+          <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#00222a" stop-opacity="0.5"/>
+        </radialGradient>
+        <linearGradient id="frasco-grupo-vidro" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.2" stop-color="#fff" stop-opacity="0.05"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.92" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="132" rx="34" ry="4.5" fill="#2fd9b9" opacity="0.28"/>
+      <ellipse cx="50" cy="131" rx="24" ry="2.4" fill="#000" opacity="0.4"/>
+      <path d="M43 26 V56.7 A36 36 0 1 0 57 56.7 V26 Z" fill="#140c24" opacity="0.32"/>
+      <g clip-path="url(#frasco-grupo-corpo)">
+        <path class="frasco-onda lenta" style="--onda:-24px" fill="#7ff0d8" opacity="0.7" d="M-48 78 q6 -1.6 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 V140 H-48 Z"/>
+        <path class="frasco-onda" style="--onda:30px" fill="url(#frasco-grupo-liquido)" d="M-60 80 q7.5 -2 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V140 H-60 Z"/>
+        <circle class="frasco-pulso" cx="50" cy="104" r="20" fill="url(#frasco-grupo-brilho)"/>
+        <!-- a roda: cinco bolinhas juntas -->
+        <g class="frasco-roda" stroke="#064e57" stroke-opacity="0.45" stroke-width="0.8">
+          <circle cx="50" cy="91" r="3.6" fill="#ffffff"/>
+          <circle cx="62.4" cy="100" r="3.6" fill="#b8fff0"/>
+          <circle cx="57.6" cy="114.5" r="3.6" fill="#7df3ff"/>
+          <circle cx="42.4" cy="114.5" r="3.6" fill="#d9ffb8"/>
+          <circle cx="37.6" cy="100" r="3.6" fill="#e6fffb"/>
+        </g>
+        <circle cx="50" cy="104" r="2" fill="#e8fffb" opacity="0.8"/>
+        <rect x="0" y="0" width="100" height="140" fill="url(#frasco-grupo-volume)"/>
+        <!-- marcas no vidro: três argolas (o grupo) na frente, ponto atrás -->
+        <g class="frasco-marca" style="--r:26px" fill="none" stroke="#f0fffb" stroke-opacity="0.75" stroke-width="1.3">
+          <circle cx="46.5" cy="70" r="3.6"/><circle cx="53.5" cy="70" r="3.6"/><circle cx="50" cy="64" r="3.6"/>
+        </g>
+        <circle class="frasco-marca-verso" style="--r:26px" cx="50" cy="68" r="2" fill="#f0fffb" fill-opacity="0.6"/>
+      </g>
+      <path d="M43 26 V56.7 A36 36 0 1 0 57 56.7 V26 Z" fill="url(#frasco-grupo-vidro)"/>
+      <g class="frasco-reflexo" fill="none" stroke="#fff" stroke-linecap="round">
+        <path d="M23 86 A28 28 0 0 1 38 65" stroke-width="3.2" stroke-opacity="0.55"/>
+        <circle cx="26" cy="99" r="1.3" fill="#fff" fill-opacity="0.6" stroke="none"/>
+        <path d="M46 30 V52" stroke-width="1.5" stroke-opacity="0.45"/>
+      </g>
+      <path d="M43 26 V56.7 A36 36 0 1 0 57 56.7 V26 Z" fill="none" stroke="#0c0818" stroke-opacity="0.7" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M43 26 V56.7 A36 36 0 1 0 57 56.7 V26 Z" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="39.5" y="22" width="21" height="6" rx="3" fill="#e6fffa" fill-opacity="0.3" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <rect x="45.5" y="15" width="9" height="8" rx="1.5" fill="#3cc9b4" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <circle cx="50" cy="10" r="7" fill="url(#frasco-grupo-tampa)" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <circle cx="47.5" cy="7.5" r="1.8" fill="#fff" fill-opacity="0.8"/>
+    </svg>
+    <span>Poção de Grupo</span>
+  </div>
+
+  <!-- ============================ CAOS ============================
+       Pote bojudo de boca larga, sem rolha: a gosma negra transborda e escorre pelo gargalo. -->
+  <div class="celula" id="pocao-caos">
+    <svg class="frasco frasco-caos" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="frasco-caos-corpo"><path d="M39 30 V40 C19 46 12 68 13 90 C14 118 30 130 50 130 C70 130 86 118 87 90 C88 68 81 46 61 40 V30 Z"/></clipPath>
+        <linearGradient id="frasco-caos-liquido" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="130">
+          <stop offset="0" stop-color="#3a1763"/><stop offset="0.15" stop-color="#110820"/><stop offset="1" stop-color="#040208"/>
+        </linearGradient>
+        <radialGradient id="frasco-caos-brilho"><stop offset="0" stop-color="#a855ff" stop-opacity="0.85"/><stop offset="0.6" stop-color="#7c2df0" stop-opacity="0.3"/><stop offset="1" stop-color="#7c2df0" stop-opacity="0"/></radialGradient>
+        <linearGradient id="frasco-caos-volume" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#b57bff" stop-opacity="0.35"/><stop offset="0.12" stop-color="#b57bff" stop-opacity="0"/><stop offset="0.88" stop-color="#b57bff" stop-opacity="0"/><stop offset="1" stop-color="#b57bff" stop-opacity="0.25"/>
+        </linearGradient>
+        <linearGradient id="frasco-caos-vidro" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.18"/><stop offset="0.2" stop-color="#fff" stop-opacity="0.04"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.92" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0.03"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="132" rx="40" ry="5" fill="#8b3dff" opacity="0.38"/>
+      <ellipse cx="50" cy="131" rx="30" ry="2.6" fill="#000" opacity="0.5"/>
+      <g clip-path="url(#frasco-caos-corpo)">
+        <rect x="0" y="0" width="100" height="140" fill="#140c24" opacity="0.32"/>
+        <!-- filetes de gosma descendo devagar pela parede de dentro (viscosidade) -->
+        <g fill="#160a28" stroke="#c9a0ff" stroke-opacity="0.7" stroke-width="1">
+          <g transform="translate(50 42)"><g class="frasco-marca" style="--r:24px; animation-delay:-1s"><path class="frasco-gota" style="animation-delay:-2s" d="M-2.4 0 H2.4 V18 A2.4 2.4 0 0 1 -2.4 18 Z"/></g></g>
+          <g transform="translate(50 42)"><g class="frasco-marca" style="--r:24px; animation-delay:-4.6s"><path class="frasco-gota" style="animation-delay:-6s" d="M-2 0 H2 V14 A2 2 0 0 1 -2 14 Z"/></g></g>
+          <g transform="translate(50 42)"><g class="frasco-marca" style="--r:24px; animation-delay:-6.6s"><path class="frasco-gota" style="animation-delay:-0.5s" d="M-2.8 0 H2.8 V20 A2.8 2.8 0 0 1 -2.8 20 Z"/></g></g>
+        </g>
+        <path d="M24 46 Q34 41 50 40.5 Q66 41 76 46 V49 H24 Z" fill="#0b0614" opacity="0.75"/>
+        <path class="frasco-onda lenta" style="--onda:-40px" fill="#2a1046" d="M-80 60 q10 -2.4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V140 H-80 Z"/>
+        <path class="frasco-onda lenta" style="--onda:50px" fill="url(#frasco-caos-liquido)" d="M-100 63 q12.5 -3 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V140 H-100 Z"/>
+        <ellipse class="frasco-pulso" cx="50" cy="120" rx="38" ry="18" fill="url(#frasco-caos-brilho)"/>
+        <!-- lampejo roxo na gosma, gira com o frasco -->
+        <path class="frasco-marca" style="--r:28px" fill="none" stroke="#c084ff" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" d="M42 70 C46 76 54 76 58 82 C61 87 57 93 52 96"/>
+        <path class="frasco-marca-verso" style="--r:28px" fill="none" stroke="#9b5cff" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round" d="M46 78 C52 80 55 86 52 92"/>
+        <!-- bolha que incha e estoura devagar -->
+        <circle class="frasco-borbulha" cx="59" cy="62" r="4.6" fill="#1d0c33" stroke="#b57bff" stroke-opacity="0.7" stroke-width="0.8"/>
+        <rect x="0" y="0" width="100" height="140" fill="url(#frasco-caos-volume)"/>
+      </g>
+      <path d="M39 30 V40 C19 46 12 68 13 90 C14 118 30 130 50 130 C70 130 86 118 87 90 C88 68 81 46 61 40 V30 Z" fill="url(#frasco-caos-vidro)"/>
+      <g class="frasco-reflexo" fill="none" stroke="#fff" stroke-linecap="round">
+        <path d="M22 70 C19 82 20 97 25 110" stroke-width="3" stroke-opacity="0.4"/>
+        <circle cx="28" cy="60" r="1.4" fill="#fff" fill-opacity="0.55" stroke="none"/>
+      </g>
+      <path d="M39 30 V40 C19 46 12 68 13 90 C14 118 30 130 50 130 C70 130 86 118 87 90 C88 68 81 46 61 40 V30 Z" fill="none" stroke="#0c0818" stroke-opacity="0.7" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M39 30 V40 C19 46 12 68 13 90 C14 118 30 130 50 130 C70 130 86 118 87 90 C88 68 81 46 61 40 V30 Z" fill="none" stroke="#e6d6ff" stroke-opacity="0.55" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="34" y="25" width="32" height="7" rx="3.5" fill="#e6d6ff" fill-opacity="0.25" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <!-- gosma que transborda pela boca (incha devagar) -->
+      <path class="frasco-gosma" d="M32.5 30 C31 26 34 23 38 23 C38 18 44 16 48 18 C51 14 58 15 60 19 C64 19 68 23 67 27 C68.5 29 67.5 31.5 65.5 31 C64 31 63.5 29 63 29 H37 C36.5 31 33.5 32 32.5 30 Z" fill="#0b0614" stroke="#a855ff" stroke-opacity="0.8" stroke-width="1"/>
+      <path class="frasco-gosma" d="M40 22.5 C42 20 45 19 48 20" fill="none" stroke="#d4b0ff" stroke-opacity="0.8" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- gotas grossas escorrendo por fora do gargalo: quatro, a 90° uma da outra, cada uma numa fase do escorrimento,
+           então sempre há gota de frente escorrendo. Giram com o frasco. -->
+      <g transform="translate(50 30)">
+        <g class="frasco-marca" style="--r:14px; animation-delay:0s">
+          <g class="frasco-gota" style="animation-delay:0s">
+            <path d="M-2.42 0 H2.42 V19.6 C2.42 22.2 4.4 21.4 4.4 24 A4.4 4.4 0 0 1 -4.4 24 C-4.4 21.4 -2.42 22.2 -2.42 19.6 Z" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <path d="M-1.1 1.5 V20" stroke="#f3e8ff" stroke-opacity="0.9" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="-1.8" cy="24.4" r="1.4" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+          <g class="frasco-pingo" style="animation-delay:0s">
+            <circle cx="0" cy="31.4" r="4.4" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <circle cx="-1.5" cy="29.9" r="1.3" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+        </g>
+        <g class="frasco-marca frasco-gota-extra" style="--r:14px; animation-delay:-2s">
+          <g class="frasco-gota" style="animation-delay:-2s">
+            <path d="M-2.86 0 H2.86 V24.8 C2.86 27.9 5.2 26.9 5.2 30 A5.2 5.2 0 0 1 -5.2 30 C-5.2 26.9 -2.86 27.9 -2.86 24.8 Z" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <path d="M-1.3 1.5 V26" stroke="#f3e8ff" stroke-opacity="0.9" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="-2.1" cy="30.5" r="1.7" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+          <g class="frasco-pingo" style="animation-delay:-2s">
+            <circle cx="0" cy="38.2" r="5.2" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <circle cx="-1.8" cy="36.4" r="1.6" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+        </g>
+        <g class="frasco-marca frasco-gota-extra" style="--r:14px; animation-delay:-4s">
+          <g class="frasco-gota" style="animation-delay:-4s">
+            <path d="M-2.09 0 H2.09 V14.2 C2.09 16.5 3.8 15.7 3.8 18 A3.8 3.8 0 0 1 -3.8 18 C-3.8 15.7 -2.09 16.5 -2.09 14.2 Z" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <path d="M-0.94 1.5 V14" stroke="#f3e8ff" stroke-opacity="0.9" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="-1.5" cy="18.4" r="1.2" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+          <g class="frasco-pingo" style="animation-delay:-4s">
+            <circle cx="0" cy="24.8" r="3.8" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <circle cx="-1.3" cy="23.5" r="1.1" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+        </g>
+        <g class="frasco-marca frasco-gota-extra" style="--r:14px; animation-delay:-6s">
+          <g class="frasco-gota" style="animation-delay:-6s">
+            <path d="M-2.64 0 H2.64 V22.2 C2.64 25.1 4.8 24.1 4.8 27 A4.8 4.8 0 0 1 -4.8 27 C-4.8 24.1 -2.64 25.1 -2.64 22.2 Z" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <path d="M-1.2 1.5 V23" stroke="#f3e8ff" stroke-opacity="0.9" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="-1.9" cy="27.5" r="1.5" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+          <g class="frasco-pingo" style="animation-delay:-6s">
+            <circle cx="0" cy="34.8" r="4.8" fill="#160a28" stroke="#c9a0ff" stroke-width="1.5"/>
+            <circle cx="-1.7" cy="33.1" r="1.4" fill="#f3e8ff" fill-opacity="0.85"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+    <span>Poção do Caos</span>
+  </div>
+
+  <!-- ============================ ESCUDO ============================
+       Frasco chato com o formato de um escudo e tampa de rosca metálica. Por ser chato, o corpo estreita quando vira de lado. -->
+  <div class="celula" id="pocao-escudo">
+    <svg class="frasco frasco-escudo" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="frasco-escudo-corpo"><path d="M25 38 H75 Q82 38 82 45 V78 C82 102 68 119 50 130 C32 119 18 102 18 78 V45 Q18 38 25 38 Z"/></clipPath>
+        <linearGradient id="frasco-escudo-liquido" gradientUnits="userSpaceOnUse" x1="0" y1="52" x2="0" y2="130">
+          <stop offset="0" stop-color="#d4e6ff"/><stop offset="0.18" stop-color="#86b6ff"/><stop offset="0.5" stop-color="#3f7ee8"/><stop offset="0.8" stop-color="#1d4fb8"/><stop offset="1" stop-color="#0f2d73"/>
+        </linearGradient>
+        <!-- metal escovado: faixas claras e escuras na horizontal -->
+        <linearGradient id="frasco-escudo-metal" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#001433" stop-opacity="0.35"/><stop offset="0.22" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.38" stop-color="#001433" stop-opacity="0.1"/>
+          <stop offset="0.6" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.82" stop-color="#001433" stop-opacity="0.25"/><stop offset="1" stop-color="#001433" stop-opacity="0.45"/>
+        </linearGradient>
+        <linearGradient id="frasco-escudo-varre" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="frasco-escudo-tampa" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#9aa6bb"/><stop offset="0.3" stop-color="#f1f5fc"/><stop offset="0.65" stop-color="#8794ab"/><stop offset="1" stop-color="#454f63"/>
+        </linearGradient>
+        <linearGradient id="frasco-escudo-vidro" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.2" stop-color="#fff" stop-opacity="0.05"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.92" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="132" rx="32" ry="4.5" fill="#4d8dff" opacity="0.3"/>
+      <ellipse cx="50" cy="131" rx="18" ry="2.4" fill="#000" opacity="0.45"/>
+      <g class="frasco-achata">
+        <path d="M25 38 H75 Q82 38 82 45 V78 C82 102 68 119 50 130 C32 119 18 102 18 78 V45 Q18 38 25 38 Z" fill="#140c24" opacity="0.32"/>
+        <g clip-path="url(#frasco-escudo-corpo)">
+          <path class="frasco-onda lenta" style="--onda:-26px" fill="#a9ccff" opacity="0.75" d="M-52 54 q6.5 -1.4 13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 t13 0 V140 H-52 Z"/>
+          <path class="frasco-onda" style="--onda:32px" fill="url(#frasco-escudo-liquido)" d="M-64 56 q8 -1.8 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V140 H-64 Z"/>
+          <rect x="0" y="0" width="100" height="140" fill="url(#frasco-escudo-metal)"/>
+          <!-- brasão no vidro: só aparece de frente -->
+          <g class="frasco-frente" fill="none" stroke="#eef5ff" stroke-linejoin="round">
+            <path d="M36 66 H64 V82 C64 94 57 102 50 106 C43 102 36 94 36 82 Z" fill="#ffffff" fill-opacity="0.1" stroke-opacity="0.85" stroke-width="2"/>
+            <path d="M43 80 L50 87 L57 80" stroke-opacity="0.85" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+          <!-- o brilho de escudo passando -->
+          <g transform="rotate(20 50 84)"><rect class="frasco-varre" x="-50" y="20" width="22" height="130" fill="url(#frasco-escudo-varre)"/></g>
+          <!-- quina: escurece quando o frasco está de lado -->
+          <rect class="frasco-quina" x="0" y="0" width="100" height="140" fill="#06122e"/>
+        </g>
+        <path d="M25 38 H75 Q82 38 82 45 V78 C82 102 68 119 50 130 C32 119 18 102 18 78 V45 Q18 38 25 38 Z" fill="url(#frasco-escudo-vidro)"/>
+        <g class="frasco-reflexo" fill="none" stroke="#fff" stroke-linecap="round">
+          <path d="M23 50 V80 C23 92 27 100 33 108" stroke-width="3" stroke-opacity="0.5"/>
+        </g>
+        <path d="M25 38 H75 Q82 38 82 45 V78 C82 102 68 119 50 130 C32 119 18 102 18 78 V45 Q18 38 25 38 Z" fill="none" stroke="#0c0818" stroke-opacity="0.7" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M25 38 H75 Q82 38 82 45 V78 C82 102 68 119 50 130 C32 119 18 102 18 78 V45 Q18 38 25 38 Z" fill="none" stroke="#e8f1ff" stroke-opacity="0.6" stroke-width="1.2" stroke-linejoin="round"/>
+      </g>
+      <!-- gargalo e tampa são redondos: não estreitam -->
+      <rect x="44" y="26" width="12" height="13" fill="#dce9ff" fill-opacity="0.25" stroke="#0c0818" stroke-opacity="0.6" stroke-width="1"/>
+      <path d="M44.8 27 H55.2 V38.5 H44.8 Z" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="0.8"/>
+      <rect x="40.5" y="12" width="19" height="15" rx="2.5" fill="url(#frasco-escudo-tampa)" stroke="#0c0818" stroke-opacity="0.65" stroke-width="1"/>
+      <g fill="none" stroke="#2c3446" stroke-opacity="0.55" stroke-width="1" stroke-linecap="round">
+        <path class="frasco-marca" style="--r:8px" d="M50 14 V25"/>
+        <path class="frasco-marca" style="--r:8px; animation-delay:-2.67s" d="M50 14 V25"/>
+        <path class="frasco-marca" style="--r:8px; animation-delay:-5.33s" d="M50 14 V25"/>
+      </g>
+    </svg>
+    <span>Poção do Escudo</span>
+  </div>
+
+  <!-- ============================ LARÁPIO ============================
+       Frasco em forma de saco de moedas, amarrado com cordão dourado e boca aberta. Roxo escuro, fumaça e uma moeda que some. -->
+  <div class="celula" id="pocao-larapio">
+    <svg class="frasco frasco-larapio" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="frasco-larapio-corpo"><path d="M38 18 Q43 28 44 36 C22 46 12 74 15 100 C18 124 34 130 50 130 C66 130 82 124 85 100 C88 74 78 46 56 36 Q57 28 62 18 Z"/></clipPath>
+        <linearGradient id="frasco-larapio-liquido" gradientUnits="userSpaceOnUse" x1="0" y1="54" x2="0" y2="130">
+          <stop offset="0" stop-color="#8d52d6"/><stop offset="0.25" stop-color="#5b1f8f"/><stop offset="0.65" stop-color="#3b0f5c"/><stop offset="1" stop-color="#1c0630"/>
+        </linearGradient>
+        <radialGradient id="frasco-larapio-fumaca"><stop offset="0" stop-color="#d8c8f0" stop-opacity="0.85"/><stop offset="0.6" stop-color="#a892cc" stop-opacity="0.4"/><stop offset="1" stop-color="#a892cc" stop-opacity="0"/></radialGradient>
+        <radialGradient id="frasco-larapio-moeda" cx="0.35" cy="0.35" r="0.75">
+          <stop offset="0" stop-color="#fff1a8"/><stop offset="0.5" stop-color="#f2b632"/><stop offset="1" stop-color="#a8680c"/>
+        </radialGradient>
+        <radialGradient id="frasco-larapio-volume" cx="0.42" cy="0.42" r="0.62">
+          <stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0a0014" stop-opacity="0.55"/>
+        </radialGradient>
+        <linearGradient id="frasco-larapio-vidro" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.2" stop-color="#fff" stop-opacity="0.05"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.92" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="132" rx="36" ry="4.5" fill="#7b3fc4" opacity="0.32"/>
+      <ellipse cx="50" cy="131" rx="28" ry="2.6" fill="#000" opacity="0.45"/>
+      <path d="M38 18 Q43 28 44 36 C22 46 12 74 15 100 C18 124 34 130 50 130 C66 130 82 124 85 100 C88 74 78 46 56 36 Q57 28 62 18 Z" fill="#140c24" opacity="0.32"/>
+      <g clip-path="url(#frasco-larapio-corpo)">
+        <path class="frasco-onda lenta" style="--onda:-24px" fill="#9a6ad8" opacity="0.6" d="M-48 54 q6 -1.6 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 V140 H-48 Z"/>
+        <path class="frasco-onda" style="--onda:28px" fill="url(#frasco-larapio-liquido)" d="M-56 57 q7 -2 14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 V140 H-56 Z"/>
+        <!-- a moeda (com a estrela da loja): aparece, gira e some num estalo -->
+        <g transform="translate(50 98)">
+          <g class="frasco-moeda">
+            <g class="frasco-moeda-giro">
+              <circle r="9" fill="url(#frasco-larapio-moeda)" stroke="#6b4206" stroke-width="1.2"/>
+              <circle r="6.6" fill="none" stroke="#a8680c" stroke-opacity="0.7" stroke-width="0.8"/>
+              <polygon points="0,-5 1.1,-1.5 4.8,-1.5 1.8,0.7 2.9,4.1 0,2 -2.9,4.1 -1.8,0.7 -4.8,-1.5 -1.1,-1.5" fill="#fff6cc" stroke="#a8680c" stroke-width="0.5"/>
+            </g>
+          </g>
+          <g class="frasco-estalo" fill="#fff1a8">
+            <circle cx="0" cy="-12" r="1.4"/><circle cx="11" cy="-4" r="1.2"/><circle cx="8" cy="9" r="1"/><circle cx="-8" cy="9" r="1.2"/><circle cx="-11" cy="-4" r="1"/>
+          </g>
+        </g>
+        <rect x="0" y="0" width="100" height="140" fill="url(#frasco-larapio-volume)"/>
+        <!-- marca no vidro: a máscara do larápio na frente, dois pontos atrás -->
+        <path class="frasco-marca" style="--r:30px" fill="#120020" fill-opacity="0.55" fill-rule="evenodd" stroke="#eadcff" stroke-opacity="0.7" stroke-width="1"
+              d="M36 72 Q43 67.5 50 71 Q57 67.5 64 72 Q66 80 58 81 Q53 81 50 77 Q47 81 42 81 Q34 80 36 72 Z M40 75 a3.2 2.2 0 1 0 6.4 0 a3.2 2.2 0 1 0 -6.4 0 Z M53.6 75 a3.2 2.2 0 1 0 6.4 0 a3.2 2.2 0 1 0 -6.4 0 Z"/>
+        <g class="frasco-marca-verso" style="--r:30px" fill="#eadcff" fill-opacity="0.55"><circle cx="46" cy="75" r="1.4"/><circle cx="54" cy="75" r="1.4"/></g>
+      </g>
+      <path d="M38 18 Q43 28 44 36 C22 46 12 74 15 100 C18 124 34 130 50 130 C66 130 82 124 85 100 C88 74 78 46 56 36 Q57 28 62 18 Z" fill="url(#frasco-larapio-vidro)"/>
+      <g class="frasco-reflexo" fill="none" stroke="#fff" stroke-linecap="round">
+        <path d="M24 76 C20 88 21 102 27 112" stroke-width="3" stroke-opacity="0.5"/>
+        <circle cx="31" cy="62" r="1.4" fill="#fff" fill-opacity="0.55" stroke="none"/>
+      </g>
+      <path d="M38 18 Q43 28 44 36 C22 46 12 74 15 100 C18 124 34 130 50 130 C66 130 82 124 85 100 C88 74 78 46 56 36 Q57 28 62 18 Z" fill="none" stroke="#0c0818" stroke-opacity="0.7" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M38 18 Q43 28 44 36 C22 46 12 74 15 100 C18 124 34 130 50 130 C66 130 82 124 85 100 C88 74 78 46 56 36 Q57 28 62 18 Z" fill="none" stroke="#efe4ff" stroke-opacity="0.55" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- boca aberta -->
+      <ellipse cx="50" cy="18" rx="12" ry="2.6" fill="#1c0630" stroke="#0c0818" stroke-opacity="0.7" stroke-width="1"/>
+      <ellipse cx="50" cy="18" rx="12" ry="2.6" fill="none" stroke="#efe4ff" stroke-opacity="0.5" stroke-width="0.8"/>
+      <!-- cordão dourado -->
+      <g fill="none" stroke="#e0aa3e" stroke-width="2.4" stroke-linecap="round">
+        <path d="M43 36.5 Q50 40 57 36.5" stroke="#6b4206" stroke-width="4"/>
+        <path d="M43 36.5 Q50 40 57 36.5"/>
+        <path d="M55 38 q4 5 2 11" stroke-width="1.6"/>
+        <path d="M56.5 37.5 q7 3 7.5 9" stroke-width="1.6"/>
+      </g>
+      <circle cx="57" cy="49" r="1.6" fill="#e0aa3e"/><circle cx="64" cy="46.5" r="1.6" fill="#e0aa3e"/>
+      <!-- fumaça saindo da boca -->
+      <g transform="translate(50 14)">
+        <circle class="frasco-fumaca" style="--dx:-7px" r="7.5" fill="url(#frasco-larapio-fumaca)"/>
+        <circle class="frasco-fumaca" style="--dx:6px; animation-delay:-1.33s" r="8" fill="url(#frasco-larapio-fumaca)"/>
+        <circle class="frasco-fumaca" style="--dx:-1px; animation-delay:-2.67s" r="7" fill="url(#frasco-larapio-fumaca)"/>
+      </g>
+    </svg>
+    <span>Poção do Larápio</span>
+  </div>
+</div>
+
+<h1>Conferência: fundo claro</h1>
+<div class="fileira clara" id="fileira-clara"></div>
+<!-- A fileira clara é uma cópia da escura (só para conferir contraste). Copiar por script evita duplicar 400 linhas de SVG
+     aqui; os ids dos gradientes repetidos apontam para os mesmos desenhos, então o resultado é idêntico. -->
+<script>
+  const clara = document.getElementById('fileira-clara');
+  for (const c of document.querySelectorAll('.fileira:not(.clara) .celula')) {
+    const copia = c.cloneNode(true);
+    copia.removeAttribute('id');
+    clara.appendChild(copia);
+  }
+</script>
+</body>
+</html>

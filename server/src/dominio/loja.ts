@@ -313,7 +313,7 @@ export function comprarRoubada(
   return banco
     .transaction(() => {
       if (usadasHoje(banco, usuarioId, 'roubada', agora) >= cfg.pocoes.limiteDiaRoubada) {
-        throw new ErroHttp(409, 'limite_diario', 'Você já usou a poção roubada hoje.');
+        throw new ErroHttp(409, 'limite_diario', 'Você já usou a Poção do Larápio hoje.');
       }
       const outros = candidatos.filter((id) => id !== usuarioId);
       if (outros.length === 0) throw new ErroHttp(409, 'sem_vitima', 'Entre num canal de voz com mais alguém para roubar.');

@@ -89,8 +89,9 @@ export interface ApiTofalando {
   /** Backlog v2, 1d: versão nova (baixada, para reiniciar; ou só disponível, para baixar pela página). */
   atualizacao: {
     /** `pedido`: veio do "Atualizar o app" (quem conduz é o App; o aviso do canto não aparece). */
-    estado(): Promise<{ versao: string; modo: 'reiniciar' | 'pagina'; pedido?: boolean } | null>;
-    aoMudar(fn: (e: { versao: string; modo: 'reiniciar' | 'pagina'; pedido?: boolean }) => void): () => void;
+    estado(): Promise<{ versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedido?: boolean } | null>;
+    /** `null`: o download automático falhou (pocoes-animadas, D-6); o aviso some. */
+    aoMudar(fn: (e: { versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedido?: boolean } | null) => void): () => void;
     instalar(): Promise<void>;
     abrirPagina(): Promise<void>;
     /** Backlog 27: procura agora, sem esperar o intervalo automático. */

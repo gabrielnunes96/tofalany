@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-animadas, T2: a "Poção roubada" passa a se chamar "Poção do Larápio" (RN-8; CA-11).</p>
+<h3>Padrão</h3>
+<p>O nome vem do catálogo em <code>shared</code> (loja, confirmação, resultado e extrato); o identificador interno continua <code>roubada</code>, então banco e contratos não mudam.</p>
+
+<h3>Implementação (06/12/2026, commit b11d2d0)</h3>
+<ul>
+  <li><b>shared/src/loja.ts:</b> nome do item <code>roubada</code>.</li>
+  <li><b>server/src/dominio/loja.ts:</b> mensagem do limite diário "Você já usou a Poção do Larápio hoje."</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>TelaLoja.pocoes.test.tsx</code> procura o card pelo nome novo; <code>pocoes-roubada.test.ts</code> confere a mensagem do limite. Suíte completa: 1205 passando.</p>
+
+<h3>Revisão</h3>
+<p>Diff de quatro linhas conferido à mão: nenhuma outra ocorrência visível do nome antigo (os comentários e o detalhe de auditoria interna ficam como estão).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1205 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+</table>

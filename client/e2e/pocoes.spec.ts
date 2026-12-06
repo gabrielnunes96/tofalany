@@ -124,3 +124,53 @@ test('poções: impulso, escudo e caos pela loja; painel e extrato; aviso de rou
   // O aviso some sozinho.
   await expect(aviso).toBeHidden({ timeout: 12_000 });
 });
+
+/** pocoes-animadas: frascos girando nos cards, parados com "reduzir movimento", o do caos no resultado e prints de cada tema. */
+test('frascos das poções: animados, parados com movimento reduzido, no resultado e em cada tema', async () => {
+  const PRINTS = join(__dirname, '../../docs/demandas/pocoes-animadas/prints');
+  const j = await entrarComoAna();
+  await creditar(ids.ana!, 3000);
+  await expect(j.getByTestId('saldo-painel')).toHaveText('3.000');
+  await j.getByRole('button', { name: /pontos, abrir a loja/ }).click();
+  const titulo = j.getByRole('heading', { name: 'Poções', level: 2 });
+  await titulo.scrollIntoViewIfNeeded();
+  const frascos = j.locator('.loja-pocoes svg.frasco');
+  await expect(frascos).toHaveCount(5);
+  expect(await frascos.evaluateAll((s) => s.map((e) => e.getAttribute('data-frasco')))).toEqual(['impulso', 'grupo', 'caos', 'escudo', 'roubada']);
+  // Animações rodando de fato: as do frasco, sem a classe de pausa (a pausa vem do IntersectionObserver).
+  const animacoes = () =>
+    frascos.evaluateAll((s) =>
+      s.map((e) => (e.classList.contains('frasco-pausado') ? 0 : e.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)),
+    );
+
+  // CA-3: todos giram e o líquido se mexe; o frasco está sempre em pé (mais alto que largo).
+  // CA-9: fora da tela o frasco pausa; à vista, anima.
+  for (let n = 0; n < 5; n++) {
+    await frascos.nth(n).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await animacoes())[n]).toBeGreaterThan(0);
+  }
+  for (const caixa of await frascos.evaluateAll((s) => s.map((e) => e.getBoundingClientRect().toJSON() as DOMRect))) {
+    expect(caixa.height).toBeGreaterThan(caixa.width);
+  }
+
+  // CA-8: a loja em cada tema (neon é o padrão, sem atributo).
+  for (const tema of ['neon', 'breu', 'aurora', 'cinzas', 'arcano', 'gibi']) {
+    await j.evaluate((t) => (document.documentElement.dataset.tema = t), tema);
+    await j.locator('.loja-pocoes').screenshot({ path: join(PRINTS, `loja-pocoes-${tema}.png`) });
+  }
+  await j.evaluate(() => delete document.documentElement.dataset.tema);
+
+  // CA-4: com "reduzir movimento", nada anima.
+  await j.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(async () => (await animacoes()).reduce((a, b) => a + b, 0)).toBe(0);
+  await j.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // CA-5 e CA-6: o frasco grande na confirmação e o do caos no aviso do resultado.
+  await j.getByRole('listitem').filter({ has: j.getByRole('heading', { name: 'Poção do caos', level: 3 }) }).getByRole('button', { name: /^Comprar por/ }).click();
+  const dialogo = j.getByRole('dialog', { name: 'Confirmar compra' });
+  await expect(dialogo.locator('svg.frasco-grande[data-frasco="caos"]')).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Comprar', exact: true }).click();
+  const status = j.getByRole('status').filter({ hasText: /caos/ });
+  await expect(status.locator('svg.frasco[data-frasco="caos"]')).toBeVisible();
+  await j.screenshot({ path: join(PRINTS, 'resultado-caos.png') });
+});

@@ -94,7 +94,7 @@ export const ITENS_POCAO: { id: TipoPocao; nome: string; descricao: string }[] =
   { id: 'grupo', nome: 'Poção de grupo', descricao: 'Todo mundo no seu canal ganha mais pontos por um tempo da sua call.' },
   { id: 'caos', nome: 'Poção do caos', descricao: 'Mexe no seu saldo: pode dar muito, pode tirar muito. Tem limite por dia.' },
   { id: 'escudo', nome: 'Escudo', descricao: 'Protege da perda na próxima poção do caos.' },
-  { id: 'roubada', nome: 'Poção roubada', descricao: 'Rouba pontos de alguém aleatório do seu canal. Tem limite por dia.' },
+  { id: 'roubada', nome: 'Poção do Larápio', descricao: 'Rouba pontos de alguém aleatório do seu canal. Tem limite por dia.' },
 ];
 
 /** Lê o corpo de POST /api/loja/pocao; fora da lista → null. */

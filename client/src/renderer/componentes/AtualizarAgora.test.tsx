@@ -9,14 +9,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-type Estado = { versao: string; modo: 'reiniciar' | 'pagina'; pedido?: boolean };
+type Estado = { versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedido?: boolean };
 type Resultado = { situacao: 'atualizado' | 'nova' | 'baixando' | 'pronta' | 'erro' | 'indisponivel'; versao?: string };
 
 function ponte(resultado: Resultado, inicial: Estado | null = null) {
-  const ouvintes: { estado?: (e: Estado) => void; progresso?: (p: number) => void; falha?: () => void } = {};
+  const ouvintes: { estado?: (e: Estado | null) => void; progresso?: (p: number) => void; falha?: () => void } = {};
   const api = {
     estado: vi.fn(async () => inicial),
-    aoMudar: vi.fn((fn: (e: Estado) => void) => ((ouvintes.estado = fn), () => undefined)),
+    aoMudar: vi.fn((fn: (e: Estado | null) => void) => ((ouvintes.estado = fn), () => undefined)),
     instalar: vi.fn(async () => undefined),
     abrirPagina: vi.fn(async () => undefined),
     procurar: vi.fn(async () => resultado),
@@ -118,5 +118,16 @@ describe('Atualizar o app (qualidade-de-vida, RF-5, T-7)', () => {
   it('janela recarregada com versão pronta do pedido: pergunta', async () => {
     await montar({ situacao: 'atualizado' }, false, { versao: '0.18.0', modo: 'reiniciar', pedido: true });
     expect(screen.getByRole('alertdialog', { name: 'Atualizar o app' })).toBeTruthy();
+  });
+});
+
+describe('Atualizar o app e o aviso "baixando" (pocoes-animadas, T5)', () => {
+  it('CA-13: o "baixando" do canto (sem pedido) e o estado null não mexem no Atualizar o app', async () => {
+    const { api, ouvintes } = await montar({ situacao: 'atualizado' });
+    act(() => ouvintes.estado?.({ versao: '0.22.0', modo: 'baixando' }));
+    act(() => ouvintes.estado?.({ versao: '0.22.0', modo: 'baixando', pedido: true }));
+    act(() => ouvintes.estado?.(null));
+    expect(api.instalar).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

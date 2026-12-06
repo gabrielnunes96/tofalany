@@ -72,7 +72,7 @@ describe('poção roubada (domínio)', () => {
     expect(() => comprarRoubada(app!.banco, 2, [2], cfg, { agora: HOJE })).toThrow(expect.objectContaining({ codigo: 'sem_vitima' }));
     expect(saldo(2)).toBe(1000);
     comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 0) });
-    expect(() => comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE + 60_000 })).toThrow(expect.objectContaining({ codigo: 'limite_diario' }));
+    expect(() => comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE + 60_000 })).toThrow(expect.objectContaining({ codigo: 'limite_diario', message: 'Você já usou a Poção do Larápio hoje.' }));
     expect(saldo(2)).toBe(600);
   });
 });

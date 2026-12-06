@@ -9,6 +9,14 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.22.0': {
+    itens: [
+      { titulo: 'Poções animadas', texto: 'cada poção da loja ganhou o seu frasco, girando como numa vitrine: o caos é negro e viscoso, o escudo tem brilho de metal, o impulso solta faíscas. O frasco aparece também na confirmação e no resultado da compra. Com "reduzir movimento" ligado no sistema, os frascos ficam parados.' },
+      { titulo: 'Poção do Larápio', texto: 'a poção roubada mudou de nome. A regra continua a mesma.' },
+      { titulo: 'Versão nova mais rápido', texto: 'o app confere a cada quinze minutos se saiu versão nova e avisa no canto já enquanto baixa. Quando termina, o mesmo aviso oferece "Reiniciar e atualizar".' },
+      { titulo: 'Reabrir depois de atualizar', texto: 'no Windows, se o app não abrir sozinho depois de instalar a versão nova, a janela de espera abre o app.' },
+    ],
+  },
   '0.21.0': {
     chamada: 'Poções e bônus de pontos',
     itens: [

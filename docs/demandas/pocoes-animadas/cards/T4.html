@@ -1,0 +1,27 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-animadas, T4: conferir versão nova a cada 15 minutos e avisar já no começo do download (RN-9, RN-10; CA-12, CA-13, CA-15; D-6, D-7).</p>
+<h3>Padrão</h3>
+<p>Mesmo <code>atualizacao.ts</code> e mesmo IPC <code>atualizacao:estado</code>; o modo novo <code>'baixando'</code> segue a regra atual do <code>pedido</code>.</p>
+
+<h3>Implementação (06/12/2026, commit c1f327f)</h3>
+<ul>
+  <li><b>main/atualizacao.ts:</b> intervalo de 15 min (a rodada do relógio não espera o mínimo de 10 min da volta da bandeja); <code>update-available</code> onde se atualiza sozinho envia <code>'baixando'</code>; enquanto baixa, a rodada não confere de novo.</li>
+  <li><b>Falha do download (D-6):</b> vem da promessa do próprio download (tanto da conferência automática quanto do botão): o aviso some (estado <code>null</code>), o pedido recebe <code>atualizacao:falhou</code> e o log registra "download: erro" uma vez. O evento <code>'error'</code> só vai para o console, porque também sai de conferências que falham.</li>
+  <li><b>D-7:</b> "Atualizar o app" durante o download automático marca o pedido, e o aviso do canto some.</li>
+  <li><b>preload:</b> tipos com <code>'baixando'</code> e <code>null</code>; guarda para <code>null</code> no <code>AtualizarAgora</code>.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>atualizacao.test.ts</code> (+9): relógio de 15 min e mínimo da bandeja (CA-12), "baixando" e depois "reiniciar" no Windows e no AppImage (CA-13), "pagina" sem atualização sozinha (CA-15), sem conferência durante o download, falha do download (D-6), erro de conferência que não tira o aviso, falha durante o pedido com log único, pedido durante o download (D-7). Suíte completa: 1219 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: o <code>'error'</code> de uma conferência manual durante o download apagava o aviso, e o log saía duplicado. Corrigido com a falha vindo só da promessa do download (com testes). Risco aceito: um download que trava sem erro fica em "baixando" até o app reabrir (a biblioteca reaproveitaria a mesma promessa travada).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1219 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>Atualização real</td><td>adiado</td><td>T7 (manual, na 0.22.0 → seguinte)</td></tr>
+</table>

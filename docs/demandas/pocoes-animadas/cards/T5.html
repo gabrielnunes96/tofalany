@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-animadas, T5: o aviso do canto mostra a versão nova enquanto baixa (RN-10, RN-11; CA-13, CA-14, CA-15).</p>
+<h3>Padrão</h3>
+<p>O mesmo <code>AvisoAtualizacao</code> (<code>role="status"</code>), com o "Depois" valendo por versão e modo.</p>
+
+<h3>Implementação (06/12/2026, commit d45003d)</h3>
+<ul>
+  <li><b>AvisoAtualizacao.tsx:</b> "ToFalany X está baixando…" só com "Depois"; quando termina, o mesmo aviso passa a "está pronto para instalar"; estado <code>null</code> (download falhou) esconde o aviso. Um evento que chega antes da resposta inicial ganha dela.</li>
+  <li><b>AtualizarAgora:</b> continua reagindo só ao "reiniciar" com pedido (guarda de <code>null</code> veio na T4).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>AvisoAtualizacao.test.tsx</code> (+5): baixando e depois pronto (CA-13), "Depois" no baixando e o aviso de instalar de volta (CA-14), null esconde, pedido não aparece no canto, null antes da resposta inicial. <code>AtualizarAgora.test.tsx</code> (+1): o baixando e o null não disparam a instalação. CA-15 segue coberto pelo teste existente do modo "pagina". Suíte completa: 1225 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: sem achados graves. Aplicados: corrida entre a resposta inicial e o evento <code>null</code>; linhas em branco no fim dos testes.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1225 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>Atualização real</td><td>adiado</td><td>T7 (manual)</td></tr>
+</table>

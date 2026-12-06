@@ -19,6 +19,7 @@ import {
   type ResultadoPocaoDto,
 } from '@tofalando/shared';
 import type { ClienteApi } from '../servicos/api';
+import { FrascoPocao } from '../componentes/FrascoPocao';
 
 interface Props {
   /** Saldo e itens da conta (chega no ola e a cada crédito ou compra). */
@@ -102,7 +103,8 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
   const [tentativa, setTentativa] = useState(0);
   const [erroCatalogo, setErroCatalogo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  // pocoes-animadas (RF-3): o aviso de uma poção leva o frasco dela.
+  const [aviso, setAviso] = useState<{ texto: string; pocao?: TipoPocao } | null>(null);
   const [confirmando, setConfirmando] = useState<Compra | null>(null);
   const [comprando, setComprando] = useState(false);
   const [previa, setPrevia] = useState<TemaLoja | null>(null);
@@ -226,13 +228,20 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
         if (!api.comprarPocao) throw new Error('Este servidor não vende poções.');
         const r = await api.comprarPocao(item.pocao);
         aoComprar(r.estado);
-        setAviso(textoResultadoPocao(item.pocao, r.resultado, r.estado.saldo));
+        setAviso({ texto: textoResultadoPocao(item.pocao, r.resultado, r.estado.saldo), pocao: item.pocao });
         fecharConfirmacao();
         return;
       }
       const novo = await api.comprarNaLoja(item);
       aoComprar(novo);
-      setAviso(item.tipo === 'tema' ? `${nomeTema(item.tema)} é seu.` : item.tipo === 'vale' ? `${NOME_VALE[item.qualidade]} liberado.` : `${audioDe(item.audioId)?.nome ?? 'O áudio'} é seu. Toque em Meus sons, no soundboard.`);
+      setAviso({
+        texto:
+          item.tipo === 'tema'
+            ? `${nomeTema(item.tema)} é seu.`
+            : item.tipo === 'vale'
+              ? `${NOME_VALE[item.qualidade]} liberado.`
+              : `${audioDe(item.audioId)?.nome ?? 'O áudio'} é seu. Toque em Meus sons, no soundboard.`,
+      });
       fecharConfirmacao();
       setPrevia(null);
     } catch (e) {
@@ -336,8 +345,9 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
         </p>
       )}
       {aviso && (
-        <p className="aviso-ok" role="status">
-          {aviso}
+        <p className={aviso.pocao ? 'aviso-ok loja-aviso-pocao' : 'aviso-ok'} role="status">
+          {aviso.pocao && <FrascoPocao tipo={aviso.pocao} tamanho="mini" />}
+          <span>{aviso.texto}</span>
         </p>
       )}
       {erroCatalogo && (
@@ -437,6 +447,7 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
               <ul className="loja-grade loja-pocoes">
                 {ITENS_POCAO.map((p) => (
                   <li key={p.id} className={`loja-item pocao-${p.id}`}>
+                    <FrascoPocao tipo={p.id} />
                     <div className="loja-item-texto">
                       <h3>{p.nome}</h3>
                       <p className="suave">{p.descricao}</p>
@@ -545,6 +556,7 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
         >
           <div className="dialogo cartao" role="dialog" aria-modal="true" aria-label="Confirmar compra">
             <h2>Confirmar compra</h2>
+            {confirmando.tipo === 'pocao' && <FrascoPocao tipo={confirmando.pocao} tamanho="grande" />}
             <p>
               Comprar <strong>{nomeItem(confirmando)}</strong> por {pontos(precoDe(confirmando) ?? 0)}?
             </p>

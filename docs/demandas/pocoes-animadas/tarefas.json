@@ -1,0 +1,138 @@
+{
+  "demanda": "pocoes-animadas",
+  "titulo": "Poções animadas e aviso de versão nova mais rápido",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Componente FrascoPocao com os cinco frascos animados",
+      "descricao": "client/renderer: componentes/FrascoPocao.tsx a partir do protótipo aprovado (prototipo/pocoes.html, notas.md): um <svg viewBox='0 0 100 140' aria-hidden focusable=false class='frasco frasco-<tipo> [frasco-grande]'> por TipoPocao; ids de gradiente/clipPath com useId; IntersectionObserver aplica frasco-pausado fora da tela (padrão PainelGif.tsx:104-106; sem IO fica animado). CSS .frasco-* e @keyframes em estilos/base.css na seção da loja, com @media (prefers-reduced-motion: reduce) parando tudo e escondendo .frasco-gota-extra; só transform/opacity; posição em <g transform> de fora e animação no <g> de dentro.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-4",
+        "CA-7",
+        "CA-9"
+      ],
+      "validacao": "vitest (FrascoPocao.test.tsx): cinco tipos com classes distintas; caos com gotas e gradiente próprio; aria-hidden/focusable; ids únicos em duas instâncias; IntersectionObserver falso → frasco-pausado; npm run build e lint.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "3baa7d2"
+    },
+    {
+      "id": "T2",
+      "titulo": "Nome Poção do Larápio",
+      "descricao": "shared/src/loja.ts:97 nome 'Poção do Larápio' (id roubada mantido); server/src/dominio/loja.ts:316 mensagem do limite_diario 'Você já usou a Poção do Larápio hoje.'; atualizar testes que esperam o nome antigo (TelaLoja.pocoes.test.tsx:52,75; server). Notas 0.21.0 não mudam.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [],
+      "criterios": [
+        "CA-11"
+      ],
+      "validacao": "vitest: card, confirmação e extrato com 'Poção do Larápio'; server pocoes-roubada.test com a mensagem nova; npm run build e lint.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "b11d2d0"
+    },
+    {
+      "id": "T3",
+      "titulo": "Frasco nos cards, na confirmação e no resultado da loja",
+      "descricao": "TelaLoja.tsx: FrascoPocao em cada card de poção (433-447), grande no diálogo 'Confirmar compra' quando a compra é poção (546-560), e no aviso de resultado (state aviso passa a {texto, pocao?}; 105, 229, 338-341). Cards de tema, vale e áudio sem mudança.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T1",
+        "T2"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-5",
+        "CA-6",
+        "CA-10"
+      ],
+      "validacao": "vitest (TelaLoja.pocoes.test.tsx): frasco em cada card, grande no diálogo de poção e ausente no de tema, frasco do caos no aviso de resultado; testes atuais de temas/vales/áudios verdes; npm run build e lint.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "38db5b1"
+    },
+    {
+      "id": "T4",
+      "titulo": "Atualização: conferência a cada 15 min e estado 'baixando' no processo principal",
+      "descricao": "client/src/main/atualizacao.ts: INTERVALO_MS 15 min; o relógio confere sem o mínimo de 10 min (que fica só para a volta da bandeja); update-available em pacote que se atualiza sozinho envia {modo:'baixando'} (com pedido se houver); erro com estado 'baixando' envia null, registra 'download: erro' e deixa a próxima rodada tentar; 'atualizacao:agora' com download em andamento marca pedido no estado. Tipos em preload/api.ts e preload/index.ts com 'baixando' e null.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [],
+      "criterios": [
+        "CA-12",
+        "CA-13",
+        "CA-15"
+      ],
+      "validacao": "vitest (atualizacao.test.ts, relógio falso): release achada em até 15 min mesmo após conferência da bandeja; update-available no win32 → 'baixando', update-downloaded → 'reiniciar'; erro no download → null e log; erro de conferência não mexe no estado; pacote sem atualização sozinha continua 'pagina'; npm run build e lint.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "c1f327f"
+    },
+    {
+      "id": "T5",
+      "titulo": "Aviso do canto mostra 'baixando'",
+      "descricao": "client/src/renderer/componentes/AvisoAtualizacao.tsx: modo 'baixando' com 'ToFalany X está baixando…' e só o 'Depois' (sem instalar); null limpa o aviso; 'Depois' vale por versão e modo (o 'reiniciar' volta a aparecer). AtualizarAgora.tsx ignora o 'baixando' do canto.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T4"
+      ],
+      "criterios": [
+        "CA-13",
+        "CA-14",
+        "CA-15"
+      ],
+      "validacao": "vitest (AvisoAtualizacao.test.tsx): 'baixando' sem botão de instalar; Depois no baixando e depois 'reiniciar' aparece; null some; 'pagina' igual; AtualizarAgora.test verde; npm run build e lint.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "d45003d"
+    },
+    {
+      "id": "T6",
+      "titulo": "Novidades da 0.22.0, E2E, prints dos temas e validação completa",
+      "descricao": "shared/src/novidades.ts: entrada '0.22.0' (poções animadas e Poção do Larápio; aviso de versão nova mais rápido), sem números de configuração, texto para aprovação do usuário. client/e2e/pocoes.spec.ts: frasco nos cards com animações rodando (getAnimations) e em pé; com reducedMotion 'reduce' sem animações; frasco do caos no resultado; prints da loja nos 6 temas em docs/demandas/pocoes-animadas/prints/ (neon/breu/aurora pela Aparência; cinzas/arcano/gibi pela prévia da loja). Voltar os prints antigos regravados antes do commit.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T3",
+        "T5"
+      ],
+      "criterios": [
+        "CA-3",
+        "CA-4",
+        "CA-6",
+        "CA-8"
+      ],
+      "validacao": "vitest (JanelaNovidades.test.tsx): a 0.22.0 aparece sem dígitos nos itens; npm run build, npm run lint, npm test e npm run test:e2e verdes; prints dos 6 temas conferidos.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "49717e2"
+    },
+    {
+      "id": "T7",
+      "titulo": "Validação manual na 0.22.0",
+      "descricao": "Com a versão publicada: conferir os frascos no app (girando, sem engasgo ao rolar), a atualização real (aviso 'baixando' e depois 'pronto para instalar' em até 15 min no Windows e no Linux) e o app reabrindo depois de 'Reiniciar e atualizar' no Windows (bug-app-nao-reabre-apos-atualizar).",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T6"
+      ],
+      "criterios": [
+        "CA-9",
+        "CA-12",
+        "CA-13"
+      ],
+      "validacao": "checklist humano: frascos ok em uso; aviso de versão nova durante o download; app reabre no Windows (ou tofalany.log mostra o motivo).",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    }
+  ]
+}

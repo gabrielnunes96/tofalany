@@ -1,0 +1,25 @@
+<h3>Origem</h3>
+<p>Demanda pocoes-animadas, T6: notas da 0.22.0, E2E dos frascos, prints da loja em cada tema e validação completa (CA-3, CA-4, CA-6, CA-8).</p>
+<h3>Padrão</h3>
+<p>E2E no padrão do <code>pocoes.spec.ts</code> (servidor real em memória e o app Electron); notas em <code>shared/src/novidades.ts</code>, sem números de configuração.</p>
+
+<h3>Implementação (06/12/2026, commit 49717e2)</h3>
+<ul>
+  <li><b>shared/src/novidades.ts:</b> 0.22.0 com quatro notas: Poções animadas, Poção do Larápio, Versão nova mais rápido, Reabrir depois de atualizar.</li>
+  <li><b>e2e/pocoes.spec.ts:</b> os cinco frascos animam quando estão à vista e pausam fora dela (CA-3, CA-9), ficam em pé, param com <code>reducedMotion: 'reduce'</code> (CA-4), aparecem grandes na confirmação (CA-5) e o do caos no resultado (CA-6); prints da seção nos seis temas (CA-8).</li>
+</ul>
+
+<h3>Testes</h3>
+<p><code>JanelaNovidades.test.tsx</code> (+1): as notas da 0.22.0, sem dígitos. Suíte unitária: 1226 passando. E2E: 63 passando e 4 pulados (pacote).</p>
+
+<h3>Prints (CA-8)</h3>
+<p><code>prints/loja-pocoes-{neon,breu,aurora,cinzas,arcano,gibi}.png</code> e <code>prints/resultado-caos.png</code>. Conferido: os cinco frascos se veem bem nos seis temas.</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1226 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>ok</td><td>63 passando, 4 pulados</td></tr>
+</table>

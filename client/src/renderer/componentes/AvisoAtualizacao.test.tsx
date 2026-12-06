@@ -6,13 +6,13 @@ import { registrarSaidaVoz } from '../servicos/saida-voz';
 
 afterEach(cleanup);
 
-type Estado = { versao: string; modo: 'reiniciar' | 'pagina'; pedido?: boolean };
+type Estado = { versao: string; modo: 'baixando' | 'reiniciar' | 'pagina'; pedido?: boolean };
 
 function ponte(inicial: Estado | null) {
-  let ouvinte: ((e: Estado) => void) | undefined;
+  let ouvinte: ((e: Estado | null) => void) | undefined;
   const api = {
     estado: vi.fn(async () => inicial),
-    aoMudar: vi.fn((fn: (e: Estado) => void) => {
+    aoMudar: vi.fn((fn: (e: Estado | null) => void) => {
       ouvinte = fn;
       return () => undefined;
     }),
@@ -24,7 +24,7 @@ function ponte(inicial: Estado | null) {
     aoProgresso: vi.fn(() => () => undefined),
     aoFalhar: vi.fn(() => () => undefined),
   };
-  return { api, avisar: (e: Estado) => act(() => ouvinte?.(e)) };
+  return { api, avisar: (e: Estado | null) => act(() => ouvinte?.(e)) };
 }
 
 describe('aviso de versão nova (backlog v2, 1d)', () => {
@@ -98,5 +98,56 @@ describe('aviso de versão nova (backlog v2, 1d)', () => {
     expect(screen.queryByRole('status', { name: 'Versão nova' })).toBeNull();
     avisar({ versao: '0.18.0', modo: 'reiniciar', pedido: false });
     expect(screen.getByRole('status', { name: 'Versão nova' })).toBeTruthy();
+  });
+});
+
+describe('aviso enquanto baixa (pocoes-animadas, T5)', () => {
+  const aviso = () => screen.queryByRole('status', { name: 'Versão nova' });
+
+  it('CA-13: "baixando" mostra a versão e só o "Depois"; pronta, passa a oferecer "Reiniciar e atualizar"', async () => {
+    const { api, avisar } = ponte(null);
+    render(<AvisoAtualizacao atualizacao={api} />);
+    avisar({ versao: '0.22.0', modo: 'baixando' });
+    expect(aviso()!.textContent).toContain('ToFalany 0.22.0 está baixando…');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Depois']);
+    avisar({ versao: '0.22.0', modo: 'reiniciar' });
+    expect(aviso()!.textContent).toContain('ToFalany 0.22.0 está pronto para instalar.');
+    expect(screen.getByRole('button', { name: 'Reiniciar e atualizar' })).toBeTruthy();
+  });
+
+  it('CA-14: "Depois" no "baixando" esconde só esse aviso; o de instalar aparece quando termina', async () => {
+    const { api, avisar } = ponte(null);
+    render(<AvisoAtualizacao atualizacao={api} />);
+    avisar({ versao: '0.22.0', modo: 'baixando' });
+    fireEvent.click(screen.getByRole('button', { name: 'Depois' }));
+    expect(aviso()).toBeNull();
+    avisar({ versao: '0.22.0', modo: 'reiniciar' });
+    expect(aviso()!.textContent).toContain('está pronto para instalar.');
+  });
+
+  it('download que falha (estado null): o aviso some', async () => {
+    const { api, avisar } = ponte({ versao: '0.22.0', modo: 'baixando' });
+    render(<AvisoAtualizacao atualizacao={api} />);
+    await act(async () => undefined);
+    expect(aviso()!.textContent).toContain('está baixando…');
+    avisar(null);
+    expect(aviso()).toBeNull();
+  });
+
+  it('"baixando" do "Atualizar o app" (pedido) não aparece no canto', async () => {
+    const { api, avisar } = ponte(null);
+    render(<AvisoAtualizacao atualizacao={api} />);
+    avisar({ versao: '0.22.0', modo: 'baixando', pedido: true });
+    expect(aviso()).toBeNull();
+  });
+
+  it('o estado null que chega antes da resposta inicial ganha dela (o aviso não volta)', async () => {
+    let responder: (e: Estado) => void = () => undefined;
+    const { api, avisar } = ponte(null);
+    api.estado.mockImplementationOnce(() => new Promise<Estado | null>((r) => (responder = r)));
+    render(<AvisoAtualizacao atualizacao={api} />);
+    avisar(null);
+    await act(async () => responder({ versao: '0.22.0', modo: 'baixando' }));
+    expect(aviso()).toBeNull();
   });
 });
