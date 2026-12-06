@@ -105,6 +105,8 @@ export interface TempoReal {
   avisarLoja(usuarioId: number): void;
   /** Estado da loja com o que vale agora (poções, bônus, jogo detectado: pocoes-e-bonus RF-6). */
   estadoLoja(usuarioId: number): LojaEstadoDto;
+  /** pocoes-e-bonus (RN-18): avisa todas as conexões da vítima de quem roubou e quanto. */
+  avisarRoubo(vitimaId: number, roubo: { deId: number; deNome: string; valor: number }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou; cada conexão recebe a da sua conta. */
   avisarAudiosLoja(): void;
 }
@@ -541,6 +543,9 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       }
     },
     estadoLoja: (usuarioId) => estadoDe(usuarioId),
+    avisarRoubo(vitimaId, roubo) {
+      io.to(salaUsuario(vitimaId)).emit('pontos:roubado', roubo);
+    },
     avisarLoja(usuarioId) {
       // pocoes-e-bonus: uma poção de grupo comprada muda o que vale para o canal; o contador avisa quem mudou.
       pontos.atualizar();

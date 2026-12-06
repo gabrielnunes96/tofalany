@@ -293,6 +293,49 @@ export function comprarPocao(
     .immediate();
 }
 
+/**
+ * Poção roubada (pocoes-e-bonus RN-16 a RN-18; ADR-4), numa transação: limite do dia, alguém para roubar, débito do
+ * preço, sorteio da vítima entre `candidatos` (quem está na voz do mesmo canal, sem o comprador e sem quem está em
+ * carência, montado pela rota; o ToOuvini nunca entra na presença de voz) e do valor (0 a `roubadaMax`, limitado ao saldo da vítima), e o extrato dos dois.
+ * Roubo de 0 também vale (R-14): a poção foi usada.
+ */
+export function comprarRoubada(
+  banco: Banco,
+  usuarioId: number,
+  candidatos: readonly number[],
+  cfg: Config['pontos'],
+  opcoes: OpcoesPocao = {},
+): { valor: number; resultado: ResultadoPocaoDto & { vitima: { id: number; nome: string } } } {
+  const agora = opcoes.agora ?? Date.now();
+  const sortear = opcoes.sortear ?? sortearSeguro;
+  const preco = cfg.precos.pocoes.roubada;
+  return banco
+    .transaction(() => {
+      if (usadasHoje(banco, usuarioId, 'roubada', agora) >= cfg.pocoes.limiteDiaRoubada) {
+        throw new ErroHttp(409, 'limite_diario', 'Você já usou a poção roubada hoje.');
+      }
+      const outros = candidatos.filter((id) => id !== usuarioId);
+      if (outros.length === 0) throw new ErroHttp(409, 'sem_vitima', 'Entre num canal de voz com mais alguém para roubar.');
+      const r = banco.prepare('UPDATE pontos_saldos SET saldo = saldo - ?, atualizado_em = ? WHERE usuario_id = ? AND saldo >= ?').run(preco, agora, usuarioId, preco);
+      if (r.changes === 0) throw new ErroHttp(409, 'saldo_insuficiente', `Faltam ${preco - saldoDe(banco, usuarioId)} pontos.`);
+      const vitima = outros[sortear(0, outros.length)]!;
+      const valor = Math.min(sortear(0, cfg.pocoes.roubadaMax + 1), saldoDe(banco, vitima));
+      if (valor > 0) {
+        // Só credita o que de fato saiu da vítima; senão desfaz tudo (preço incluído).
+        const debito = banco.prepare('UPDATE pontos_saldos SET saldo = saldo - ?, atualizado_em = ? WHERE usuario_id = ? AND saldo >= ?').run(valor, agora, vitima, valor);
+        if (debito.changes !== 1) throw new Error('Roubo: o saldo da vítima mudou no meio da compra.');
+        banco.prepare('UPDATE pontos_saldos SET saldo = saldo + ?, atualizado_em = ? WHERE usuario_id = ?').run(valor, agora, usuarioId);
+      }
+      const movimento = banco.prepare('INSERT INTO pontos_movimentos (usuario_id, tipo, item, valor, contraparte_id, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?)');
+      movimento.run(usuarioId, 'compra', 'pocao:roubada', -preco, null, agora, agora);
+      movimento.run(usuarioId, 'roubo', null, valor, vitima, agora, agora);
+      movimento.run(vitima, 'roubo', null, -valor, usuarioId, agora, agora);
+      const nome = (banco.prepare('SELECT nome_exibicao AS n FROM usuarios WHERE id = ?').get(vitima) as { n: string } | undefined)?.n ?? 'Alguém';
+      return { valor: preco, resultado: { valor, vitima: { id: vitima, nome } } };
+    })
+    .immediate();
+}
+
 /** Preço do item na configuração do servidor (RN-6). */
 export const precoDe = (precos: PrecosLoja, item: Exclude<ItemLoja, { tipo: 'audio' }>): number => (item.tipo === 'tema' ? precos.tema : precos.vales[item.qualidade]);
 
