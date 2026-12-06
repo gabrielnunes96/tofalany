@@ -17,9 +17,11 @@ import {
   type TemaLoja,
   type TipoPocao,
   type ResultadoPocaoDto,
+  type RegrasBonusDto,
 } from '@tofalando/shared';
 import type { ClienteApi } from '../servicos/api';
 import { FrascoPocao } from '../componentes/FrascoPocao';
+import { explicarSequencia } from '../componentes/IndicadoresPontos';
 
 interface Props {
   /** Saldo e itens da conta (chega no ola e a cada crédito ou compra). */
@@ -27,6 +29,8 @@ interface Props {
   api: Pick<ClienteApi, 'loja' | 'comprarNaLoja' | 'extratoLoja' | 'comprarPocao'>;
   /** pocoes-e-bonus: o servidor vende poções (ola.recursos.pocoes). */
   comPocoes?: boolean;
+  /** explicar-bonus (RN-3, RN-4): números dos bônus do servidor; null = servidor antigo (texto sem números). */
+  regrasBonus?: RegrasBonusDto | null;
   /** Base dos arquivos (prévia dos áudios). */
   servidorUrl?: string;
   /** Tema em uso (a prévia volta para ele). */
@@ -98,7 +102,7 @@ export function descreverMovimento(m: MovimentoDto): string {
  * Pontos e loja: temas (para sempre) e vales de transmissão (7 dias, somam), com prévia do tema, confirmação e
  * extrato. Os preços vêm do servidor; o saldo também (o app nunca calcula pontos).
  */
-export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema, aoComprar, aoVoltar, comPocoes = false }: Props) {
+export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema, aoComprar, aoVoltar, comPocoes = false, regrasBonus = null }: Props) {
   const [catalogo, setCatalogo] = useState<CatalogoLojaDto | null>(null);
   const [tentativa, setTentativa] = useState(0);
   const [erroCatalogo, setErroCatalogo] = useState<string | null>(null);
@@ -331,10 +335,13 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
           {comPocoes && (
             <>
               <li>
-                Transmitir a tela jogando rende mais: para o jogo contar, ligue <strong>Mostrar o jogo que estou jogando</strong> em Configurações, Atividade.
+                Transmitir a tela jogando rende {regrasBonus ? <strong>+{regrasBonus.transmissaoPct}%</strong> : 'mais'}: para o jogo contar, ligue{' '}
+                <strong>Mostrar o jogo que estou jogando</strong> em Configurações, Atividade.
               </li>
-              <li>Jogar o mesmo jogo que alguém do canal também rende mais.</li>
-              <li>Entrar em voz em dias seguidos aumenta o ganho a cada dia, até um limite.</li>
+              <li>Jogar o mesmo jogo que alguém do canal também rende {regrasBonus ? <strong>+{regrasBonus.juntosPct}%</strong> : 'mais'}.</li>
+              <li>
+                <strong>Sequência:</strong> {explicarSequencia(regrasBonus)}
+              </li>
             </>
           )}
         </ul>

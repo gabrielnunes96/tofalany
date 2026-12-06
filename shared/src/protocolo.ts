@@ -1,6 +1,6 @@
 import { ATALHOS_PADRAO, type Atalhos, type AtalhosSons } from './atalhos.js';
 import type { LarguraColunas, PastaServidores } from './organizar.js';
-import type { AudioLojaDto, LojaEstadoDto } from './loja.js';
+import type { AudioLojaDto, LojaEstadoDto, RegrasBonusDto } from './loja.js';
 /** Tempo máximo do teste de conexão com o servidor (RF-1). */
 export const TEMPO_TESTE_SERVIDOR_MS = 5000;
 
@@ -806,6 +806,8 @@ export interface OlaPayload {
   audiosLoja?: AudioLojaDto[];
   /** O que este servidor oferece além do básico (servidor antigo não manda; sem ele, o app esconde o recurso). */
   recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean; reordenarCanais?: boolean; pocoes?: boolean };
+  /** explicar-bonus: números dos bônus deste servidor (o servidor novo manda sempre; ausente = servidor antigo, texto sem números). */
+  regrasBonus?: RegrasBonusDto;
 }
 
 /** Eventos servidor → cliente. */

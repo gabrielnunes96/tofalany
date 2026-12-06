@@ -105,6 +105,23 @@ export function lerTipoPocao(bruto: unknown): TipoPocao | null {
 }
 
 /** Poção que vale agora para a conta. `multiplicador` em vezes (3, 1.5). */
+/**
+ * explicar-bonus (RN-4): números dos bônus na configuração do servidor, para o app explicar cada um.
+ * Só estes cinco: a faixa do caos e o máximo do roubo ficam escondidos (RN-6).
+ */
+export interface RegrasBonusDto {
+  /** % sobre o ganho base transmitindo a tela com jogo. */
+  transmissaoPct: number;
+  /** % sobre o ganho base jogando o mesmo jogo que alguém do canal. */
+  juntosPct: number;
+  /** % a mais por dia seguido (do 2º dia em diante). */
+  sequenciaPctDia: number;
+  /** Teto do bônus da sequência, em %. */
+  sequenciaMaxPct: number;
+  /** Minutos válidos para um dia contar na sequência. */
+  minutosDia: number;
+}
+
 export interface PocaoAtivaDto {
   tipo: 'impulso' | 'grupo';
   multiplicador: number;

@@ -21,6 +21,7 @@ import {
   type AtividadeDto,
   type MensagemDto,
   type LojaEstadoDto,
+  type RegrasBonusDto,
 } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
 import type { Config } from '../config.js';
@@ -323,6 +324,9 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
   });
   const tela = criarTela(io, banco, voz, (e) => app.log.error(e), () => pontos.atualizar());
   /** Estado da loja com o que vale agora para a conta (pocoes-e-bonus RF-6, RN-4). */
+  // explicar-bonus (RN-4, RN-6): só os números dos bônus, campo a campo (nada do caos nem do roubo).
+  const { transmissaoPct, juntosPct, sequenciaPctDia, sequenciaMaxPct, minutosDia } = config.pontos.bonus;
+  const regrasBonus: RegrasBonusDto = { transmissaoPct, juntosPct, sequenciaPctDia, sequenciaMaxPct, minutosDia };
   function estadoDe(usuarioId: number): LojaEstadoDto {
     return estadoLoja(banco, usuarioId, Date.now(), { cfg: config.pontos, conta: pontos.contexto(usuarioId), jogoDetectado: !!atividades.get(usuarioId)?.jogo });
   }
@@ -435,6 +439,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       loja: estadoDe(eu.id),
       audiosLoja: audiosDaConta(banco, eu.id),
       recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true, pocoes: true },
+      regrasBonus,
     };
     registrarEventosCanais(io, socket, banco, armazem, voz, (e) => app.log.error(e));
     voz.registrar(socket);

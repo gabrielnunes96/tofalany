@@ -1,0 +1,84 @@
+{
+  "demanda": "explicar-bonus",
+  "titulo": "Explicação dos bônus de pontos no app",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Regras dos bônus no ola",
+      "descricao": "shared: RegrasBonusDto em loja.ts e OlaPayload.regrasBonus opcional. server: tempo-real.ts manda regrasBonus (as cinco chaves de config.pontos.bonus) no ola. client: estado/loja.ts guarda regrasBonus (null sem o campo).",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [],
+      "criterios": [
+        "CA-6",
+        "CA-8"
+      ],
+      "validacao": "teste do servidor: ola com as regras padrão e com BONUS_SEQUENCIA_PCT_DIA=5; teste do estado do app",
+      "estado": "feito",
+      "wi": null,
+      "commit": "0a79910"
+    },
+    {
+      "id": "T2",
+      "titulo": "Dicas nos itens do painel",
+      "descricao": "IndicadoresPontos: cada item vira botão com dica (role=tooltip, aria-describedby) que aparece no hover, no foco e alterna no clique; textos da RN-2 com as regras (sem regras, sem números). TelaPrincipal passa regrasBonus. CSS da dica em base.css.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-4",
+        "CA-6",
+        "CA-7",
+        "CA-8"
+      ],
+      "validacao": "vitest IndicadoresPontos.test.tsx; build e lint",
+      "estado": "feito",
+      "wi": null,
+      "commit": "fc1a0bd"
+    },
+    {
+      "id": "T3",
+      "titulo": "Como ganhar pontos com os números",
+      "descricao": "TelaLoja recebe regrasBonus (TelaPrincipal passa) e monta as linhas de transmissão, jogar junto e sequência com os números; sem regras, o texto de hoje.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-5",
+        "CA-6",
+        "CA-7"
+      ],
+      "validacao": "vitest TelaLoja; build e lint",
+      "estado": "feito",
+      "wi": null,
+      "commit": "755cbf4"
+    },
+    {
+      "id": "T4",
+      "titulo": "Notas, E2E e validação completa",
+      "descricao": "Notas da 0.23.0 em shared/src/novidades.ts (sem números). E2E em pocoes.spec.ts: hover na Sequência mostra a dica com os números do servidor; print em docs/demandas/explicar-bonus/prints/. Build, lint, testes e E2E completos; voltar os prints antigos regravados.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T2",
+        "T3"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-5"
+      ],
+      "validacao": "npm run build, lint, test e test:e2e verdes; print conferido",
+      "estado": "feito",
+      "wi": null,
+      "commit": "be036cc"
+    }
+  ]
+}

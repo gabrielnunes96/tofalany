@@ -232,3 +232,22 @@ describe('bônus no servidor de verdade (minuto de 200 ms)', () => {
     await pedir(ana, 'tela:parar', { canalVozId: sala });
   });
 });
+
+describe('regras dos bônus no ola (explicar-bonus, T1)', () => {
+  async function ola(ambiente: Record<string, string> = {}) {
+    app = await appTeste(ambiente);
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const token = (await cadastrar(app, 'dono')).json().token as string;
+    const s = conectar(`http://127.0.0.1:${(app.server.address() as AddressInfo).port}`, { auth: { token }, transports: ['websocket'], reconnection: false, forceNew: true }) as Cliente;
+    sockets.push(s);
+    return new Promise<Parameters<EventosServidor['ola']>[0]>((r) => s.once('ola', r));
+  }
+
+  it('CA-6 e CA-8: manda só os cinco números da configuração (padrão e alterado)', async () => {
+    expect((await ola()).regrasBonus).toEqual({ transmissaoPct: 50, juntosPct: 50, sequenciaPctDia: 10, sequenciaMaxPct: 50, minutosDia: 10 });
+    await app!.close();
+    const mudado = await ola({ BONUS_SEQUENCIA_PCT_DIA: '5', BONUS_SEQUENCIA_MAX_PCT: '25', SEQUENCIA_MINUTOS_DIA: '15', POCAO_CAOS_FAIXA: '9999' });
+    expect(mudado.regrasBonus).toEqual({ transmissaoPct: 50, juntosPct: 50, sequenciaPctDia: 5, sequenciaMaxPct: 25, minutosDia: 15 });
+    expect(JSON.stringify(mudado.regrasBonus)).not.toContain('9999');
+  });
+});

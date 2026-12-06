@@ -411,6 +411,7 @@ function TelaDoServidor({
   const modoCameras = useModoCameras();
   /** chat-fixar-e-buscar: o que o servidor oferece e o painel da coluna direita (membros, fixadas ou busca). */
   const recursos = useLoja((s) => s.recursos);
+  const regrasBonus = useLoja((s) => s.regrasBonus);
   const [painelDireito, setPainelDireito] = useState<'membros' | 'fixadas' | 'busca'>('membros');
   /** organizar-a-tela (RF-1): largura escolhida das colunas e a largura da área das colunas (para os limites). */
   const [colunas, setColunas] = useState<LarguraColunas>({});
@@ -2468,7 +2469,7 @@ function TelaDoServidor({
                         <span className="so-leitor"> pontos, abrir a loja</span>
                       </button>
                     )}
-                    {pontos && <IndicadoresPontos estado={pontos} />}
+                    {pontos && <IndicadoresPontos estado={pontos} regras={regrasBonus} />}
                   </div>
                   <button
                     type="button"
@@ -2722,6 +2723,7 @@ function TelaDoServidor({
                     aoComprar={acoes.definirPontos}
                     aoVoltar={voltar}
                     comPocoes={!!recursos.pocoes}
+                    regrasBonus={regrasBonus}
                   />
                 ) : vistaAtual === 'sons' ? (
                   <TelaSons sons={sons} servidorUrl={servidorUrl} api={api} aoSalvar={acoes.salvarSom} aoRemover={acoes.tirarSom} aoVoltar={voltar} />

@@ -316,3 +316,16 @@ describe('pontos na loja (pontos-e-loja)', () => {
     expect(useLoja.getState().pontos).toBeNull();
   });
 });
+
+describe('regras dos bônus (explicar-bonus, T1)', () => {
+  beforeEach(() => useLoja.getState().limpar());
+  const ola = { servidor: { nome: 'Turma' }, convite: { link: 'http://s/convite/a' }, eu, usuarios: [eu], canais: [], dms: [], naoLidas: {}, sons: [], voz: [], presencas: {}, transmissoes: [] };
+  const regras = { transmissaoPct: 50, juntosPct: 50, sequenciaPctDia: 10, sequenciaMaxPct: 50, minutosDia: 10 };
+
+  it('guarda as regras do ola; servidor antigo (sem o campo) fica null', () => {
+    useLoja.getState().aplicarOla({ ...ola, regrasBonus: regras });
+    expect(useLoja.getState().regrasBonus).toEqual(regras);
+    useLoja.getState().aplicarOla(ola);
+    expect(useLoja.getState().regrasBonus).toBeNull();
+  });
+});

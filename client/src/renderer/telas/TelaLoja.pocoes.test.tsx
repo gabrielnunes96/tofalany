@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { CatalogoLojaDto, CompraPocaoDto, LojaEstadoDto, MovimentoDto, TipoPocao } from '@tofalando/shared';
+import type { CatalogoLojaDto, CompraPocaoDto, LojaEstadoDto, MovimentoDto, RegrasBonusDto, TipoPocao } from '@tofalando/shared';
 import { TelaLoja, descreverMovimento, textoResultadoPocao } from './TelaLoja';
 
 afterEach(cleanup);
@@ -13,7 +13,7 @@ const PRECOS: CatalogoLojaDto['precos'] = {
 };
 const estado = (e: Partial<LojaEstadoDto> = {}): LojaEstadoDto => ({ saldo: 0, temas: [], vales: [], tudoLiberado: false, ...e });
 
-function montar(e: LojaEstadoDto, opcoes: { comPocoes?: boolean; resposta?: CompraPocaoDto; extrato?: MovimentoDto[] } = {}) {
+function montar(e: LojaEstadoDto, opcoes: { comPocoes?: boolean; resposta?: CompraPocaoDto; extrato?: MovimentoDto[]; regrasBonus?: RegrasBonusDto } = {}) {
   const api = {
     loja: vi.fn(async () => ({ precos: PRECOS, pontosPorMinuto: 1, estado: e })),
     comprarNaLoja: vi.fn(async () => e),
@@ -21,7 +21,7 @@ function montar(e: LojaEstadoDto, opcoes: { comPocoes?: boolean; resposta?: Comp
     comprarPocao: vi.fn(async (_t: TipoPocao) => opcoes.resposta ?? { estado: e }),
   };
   const aoComprar = vi.fn();
-  render(<TelaLoja estado={e} api={api} temaAtual="neon" aoUsarTema={vi.fn()} aoComprar={aoComprar} aoVoltar={vi.fn()} comPocoes={opcoes.comPocoes ?? true} />);
+  render(<TelaLoja estado={e} api={api} temaAtual="neon" aoUsarTema={vi.fn()} aoComprar={aoComprar} aoVoltar={vi.fn()} comPocoes={opcoes.comPocoes ?? true} regrasBonus={opcoes.regrasBonus} />);
   return { api, aoComprar };
 }
 
@@ -155,5 +155,41 @@ describe('TelaLoja: frascos das poções (pocoes-animadas)', () => {
 
   it('CA-11: o extrato da compra usa o nome Poção do Larápio', () => {
     expect(descreverMovimento({ id: 1, tipo: 'compra', item: 'pocao:roubada', valor: -400, em: 0 })).toBe('Poção do Larápio');
+  });
+});
+
+describe('Como ganhar pontos com os números (explicar-bonus, T3)', () => {
+  const comoGanhar = async () => (await screen.findByRole('heading', { name: 'Como ganhar pontos' })).closest('section')!.textContent ?? '';
+  const REGRAS: RegrasBonusDto = { transmissaoPct: 50, juntosPct: 50, sequenciaPctDia: 10, sequenciaMaxPct: 50, minutosDia: 10 };
+
+  it('CA-5: a sequência por inteiro e o percentual da transmissão e do jogar junto', async () => {
+    montar(estado(), { regrasBonus: REGRAS });
+    const texto = await comoGanhar();
+    expect(texto).toContain('Transmitir a tela jogando rende +50%');
+    expect(texto).toContain('também rende +50%.');
+    expect(texto).toContain(
+      'Sequência: Dias seguidos em que você ficou pelo menos 10 min na voz com alguém. Do 2º dia seguido em diante, +10% por dia nos pontos de voz, até +50%. Um dia sem os 10 min zera.',
+    );
+  });
+
+  it('CA-6: outra configuração, outros números', async () => {
+    montar(estado(), { regrasBonus: { transmissaoPct: 30, juntosPct: 20, sequenciaPctDia: 5, sequenciaMaxPct: 25, minutosDia: 15 } });
+    const texto = await comoGanhar();
+    for (const t of ['rende +30%', 'rende +20%', 'pelo menos 15 min', '+5% por dia', 'até +25%']) expect(texto).toContain(t);
+  });
+
+  it('CA-7: servidor antigo explica sem números e sem campo vazio', async () => {
+    montar(estado());
+    const texto = await comoGanhar();
+    const bonus = texto.slice(texto.indexOf('Transmitir'));
+    expect(bonus).toContain('Transmitir a tela jogando rende mais');
+    expect(bonus).toContain('Sequência: Dias seguidos em que você passou um tempo na voz com alguém.');
+    expect(bonus).not.toMatch(/\d|undefined|null|NaN/);
+  });
+
+  it('sem poções no servidor (comPocoes falso), as linhas dos bônus não aparecem', async () => {
+    montar(estado(), { comPocoes: false, regrasBonus: REGRAS });
+    const texto = await comoGanhar();
+    expect(texto).not.toMatch(/Transmitir|Sequência/);
   });
 });

@@ -22,6 +22,7 @@ import type {
   AudioLojaDto,
   ReacaoDto,
   RespostaDto,
+  RegrasBonusDto,
 } from '@tofalando/shared';
 import type { EstadoConexao } from '../servicos/tempo-real';
 
@@ -59,6 +60,8 @@ interface Loja {
   irAte: { chave: Chave; id: number } | null;
   /** chat-fixar-e-buscar: o que o servidor oferece (servidor antigo: nada). */
   recursos: NonNullable<OlaPayload['recursos']>;
+  /** explicar-bonus: números dos bônus do servidor (servidor antigo: null, e o app explica sem números). */
+  regrasBonus: RegrasBonusDto | null;
   /** Fixadas de cada conversa já aberta (da mais nova para a mais antiga). */
   fixadas: Partial<Record<Chave, FixadaDto[]>>;
   /** Mensagens não lidas por conversa (RF-12). */
@@ -192,6 +195,7 @@ const inicial = {
   historicos: {} as Partial<Record<Chave, Historico>>,
   irAte: null as { chave: Chave; id: number } | null,
   recursos: {} as NonNullable<OlaPayload['recursos']>,
+  regrasBonus: null as RegrasBonusDto | null,
   fixadas: {} as Partial<Record<Chave, FixadaDto[]>>,
   naoLidas: {} as Partial<Record<Chave, number>>,
   naoLidasIds: {} as Partial<Record<Chave, number[]>>,
@@ -286,6 +290,7 @@ export const criarLoja = () =>
       loja,
       audiosLoja,
       recursos,
+      regrasBonus,
     }) =>
       set((s) => {
         const ordenados = ordenarCanais(canais);
@@ -311,6 +316,7 @@ export const criarLoja = () =>
           pontos: loja ?? null,
           audiosLoja: audiosLoja ?? [],
           recursos: recursos ?? {},
+          regrasBonus: regrasBonus ?? null,
           fixadas: {},
           presencas: Object.fromEntries(Object.entries(presencas ?? {}).map(([id, st]) => [Number(id), st])),
           atividades: Object.fromEntries(Object.entries(atividades ?? {}).map(([id, a]) => [Number(id), a])),

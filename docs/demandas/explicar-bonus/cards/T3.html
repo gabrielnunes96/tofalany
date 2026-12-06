@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda explicar-bonus, T3: "Como ganhar pontos" explica a sequência por inteiro e dá os percentuais (RN-3, RN-4, RN-5; CA-5, CA-6, CA-7).</p>
+<h3>Padrão</h3>
+<p>A mesma seção da <code>TelaLoja</code>; o texto da sequência é o mesmo do painel (<code>explicarSequencia</code>).</p>
+
+<h3>Implementação (06/12/2026, commit 755cbf4)</h3>
+<ul>
+  <li><b>TelaLoja.tsx:</b> prop <code>regrasBonus</code>; transmissão e jogar junto com +X%; linha "Sequência:" com a regra completa; sem regras, o texto sem números.</li>
+  <li><b>TelaPrincipal.tsx:</b> passa <code>regrasBonus</code> do estado.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>TelaLoja.pocoes.test.tsx</code> (+4): números padrão (CA-5), outra configuração (CA-6), servidor antigo sem números (CA-7), sem poções sem as linhas. Suíte completa: 1240 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: sem achados graves ou médios. Aplicado: teste com <code>comPocoes</code> falso. CA-8 já é coberto pela função compartilhada (teste da T2).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1240 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+</table>

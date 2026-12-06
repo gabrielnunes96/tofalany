@@ -9,6 +9,12 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.23.0': {
+    itens: [
+      { titulo: 'Bônus explicados', texto: 'passe o mouse (ou clique) em cada item abaixo do seu saldo, como a Sequência, para ver o que ele é e quanto rende.' },
+      { titulo: 'Como ganhar pontos', texto: 'na loja, a sequência de dias agora vem explicada por inteiro: quando um dia conta, quanto o bônus sobe e quando ele zera.' },
+    ],
+  },
   '0.22.0': {
     itens: [
       { titulo: 'Poções animadas', texto: 'cada poção da loja ganhou o seu frasco, girando como numa vitrine: o caos é negro e viscoso, o escudo tem brilho de metal, o impulso solta faíscas. O frasco aparece também na confirmação e no resultado da compra. Com "reduzir movimento" ligado no sistema, os frascos ficam parados.' },

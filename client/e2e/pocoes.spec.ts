@@ -22,9 +22,10 @@ test.beforeEach(async () => {
   pasta = mkdtempSync(join(tmpdir(), 'tofalando-e2e-pocoes-'));
   const { construirApp } = await import('../../server/dist/app.js');
   const { lerConfig } = await import('../../server/dist/config.js');
-  // Faixa do caos mínima: o resultado fica entre -1 e +1 e o saldo é previsível.
+  // Faixa do caos mínima: o resultado fica entre -1 e +1 e o saldo é previsível. Sequência a +7% por dia (explicar-bonus:
+  // o número que o app mostra vem do servidor).
   servidor = (await construirApp(
-    lerConfig({ LOG: 'false', BANCO: ':memory:', CODIGO_CONVITE: CONVITE, TENTATIVAS_POR_MINUTO: '1000', POCAO_CAOS_FAIXA: '1' }),
+    lerConfig({ LOG: 'false', BANCO: ':memory:', CODIGO_CONVITE: CONVITE, TENTATIVAS_POR_MINUTO: '1000', POCAO_CAOS_FAIXA: '1', BONUS_SEQUENCIA_PCT_DIA: '7' }),
   )) as typeof servidor;
   await servidor.listen({ port: 0, host: '127.0.0.1' });
   url = `http://127.0.0.1:${(servidor.server.address() as AddressInfo).port}`;
@@ -174,3 +175,49 @@ test('frascos das poções: animados, parados com movimento reduzido, no resulta
   await expect(status.locator('svg.frasco[data-frasco="caos"]')).toBeVisible();
   await j.screenshot({ path: join(PRINTS, 'resultado-caos.png') });
 });
+
+/** explicar-bonus: a dica da sequência no painel e "Como ganhar pontos" com os números do servidor. */
+test('explicação dos bônus: dica no painel e na loja com os números do servidor', async () => {
+  const PRINTS = join(__dirname, '../../docs/demandas/explicar-bonus/prints');
+  const j = await entrarComoAna();
+  await creditar(ids.ana!, 100);
+  // Três dias seguidos até ontem: hoje vale +21% (7% por dia, do servidor).
+  const { diaAnterior, diaDe } = await import('../../server/dist/dominio/dia.js');
+  (servidor.banco as { prepare(sql: string): { run(...a: unknown[]): unknown } })
+    .prepare('UPDATE pontos_saldos SET seq_dias = 3, seq_ultimo_dia = ? WHERE usuario_id = ?')
+    .run(diaAnterior(diaDe(Date.now())), ids.ana!);
+  servidor.tempoReal.avisarLoja(ids.ana!);
+  const item = j.getByRole('button', { name: 'Sequência 3 dias +21%' });
+  await expect(item).toBeVisible();
+
+  // CA-1, CA-2, CA-6: ao passar o mouse, a dica aparece inteira, dentro da janela e da coluna, com os números.
+  const dica = j.getByRole('tooltip');
+  await expect(dica).toBeHidden();
+  await item.hover();
+  await expect(dica).toBeVisible();
+  await expect(dica).toContainText('pelo menos 10 min na voz com alguém');
+  await expect(dica).toContainText('+7% por dia');
+  await expect(dica).toContainText('Hoje: +21%.');
+  const caixa = (await dica.boundingBox())!;
+  const coluna = (await j.locator('.coluna-esquerda').boundingBox())!;
+  expect(caixa.x).toBeGreaterThanOrEqual(coluna.x);
+  expect(caixa.x + caixa.width).toBeLessThanOrEqual(coluna.x + coluna.width);
+  expect(caixa.y).toBeGreaterThanOrEqual(0);
+  await j.screenshot({ path: join(PRINTS, 'dica-sequencia.png') });
+
+  // CA-4: pelo teclado também; Esc fecha.
+  await j.mouse.move(600, 300);
+  await expect(dica).toBeHidden();
+  await item.focus();
+  await expect(dica).toBeVisible();
+  await j.keyboard.press('Escape');
+  await expect(dica).toBeHidden();
+
+  // CA-5: a loja explica a sequência com os mesmos números.
+  await j.getByRole('button', { name: /pontos, abrir a loja/ }).click();
+  const como = j.locator('section.loja-como');
+  await expect(como).toContainText('+7% por dia nos pontos de voz, até +50%');
+  await expect(como).toContainText('Transmitir a tela jogando rende +50%');
+  await como.screenshot({ path: join(PRINTS, 'como-ganhar.png') });
+});
+

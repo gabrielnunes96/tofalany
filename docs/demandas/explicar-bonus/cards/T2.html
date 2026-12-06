@@ -1,0 +1,26 @@
+<h3>Origem</h3>
+<p>Demanda explicar-bonus, T2: cada item do painel abaixo do saldo explica o que é (RN-1, RN-2, RN-5, RN-6; CA-1 a CA-4, CA-6 a CA-8).</p>
+<h3>Padrão</h3>
+<p>Dica própria em CSS (D-2), sem biblioteca: botão com <code>aria-describedby</code> apontando para um <code>role="tooltip"</code>; ids por <code>useId</code>.</p>
+
+<h3>Implementação (06/12/2026, commit fc1a0bd)</h3>
+<ul>
+  <li><b>IndicadoresPontos.tsx:</b> <code>indicadoresPontos(estado, regras)</code> devolve <code>{ texto, dica }</code>; a sequência segue a regra do servidor (1 dia sem bônus: "começa amanhã"; com bônus: "Hoje: +X%"); sem regras, os textos saem sem números. <code>explicarSequencia</code> fica exportada para a loja (T3). Esc tira o foco e fecha a dica.</li>
+  <li><b>base.css:</b> o item vira botão com cara de etiqueta; a dica abre para cima na largura do painel do usuário (a coluna tem <code>overflow: hidden</code>), no hover e no foco (o clique foca).</li>
+  <li><b>TelaPrincipal.tsx:</b> passa <code>regrasBonus</code> do estado.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>IndicadoresPontos.test.tsx</code> (+8): sequência de 1 e de 3 dias (CA-1, CA-2), explicação dos outros itens (CA-3), botão descrito pela dica e Esc (CA-4), números de outra configuração (CA-6), sem regras sem números e sem faixa (CA-7, CA-8), duas poções de grupo iguais. Suíte completa: 1236 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: a dica era cortada pela borda direita da coluna (grave). Corrigido: a dica passou a se ancorar no painel do usuário. Também aplicados: margem e realce globais de botão no item, teste do Esc e da dica renderizada, key repetida com duas poções de grupo, e o Esc não vaza para quem está por trás. Visibilidade por hover/foco é CSS: conferida no print do E2E (T4).</p>
+
+<h3>Validação (local, 06/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1236 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T4</td></tr>
+</table>
