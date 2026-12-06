@@ -66,6 +66,7 @@ import { conectarTempoReal, type ConexaoTempoReal } from '../servicos/tempo-real
 import { criarApi, ErroApiCliente } from '../servicos/api';
 import { registrarSaidaVoz } from '../servicos/saida-voz';
 import { AvisoVoz } from '../componentes/AvisoVoz';
+import { AvisoRoubo, IndicadoresPontos, textoRoubado } from '../componentes/IndicadoresPontos';
 import { PainelFixadas } from '../componentes/PainelFixadas';
 import { criarFiltroRepeticao, deveTocar, somAoAbrir, somAoFechar, sonsAoMudarEspectadores, type SomTransmissao } from '../estado/sons-transmissao';
 import { useModoCameras, voltarCamerasAoLugar } from '../servicos/modo-cameras';
@@ -334,6 +335,7 @@ function TelaDoServidor({
   const [dialogoModeracao, setDialogoModeracao] = useState<{ tipo: TipoModeracao; usuarioId: number } | null>(null);
   const [minhaVoz, setMinhaVozEstado] = useState<number | null>(null);
   const [avisoVoz, setAvisoVoz] = useState<string | null>(null);
+  const [avisoRoubo, setAvisoRoubo] = useState<{ texto: string; n: number } | null>(null);
   const [entrandoVoz, setEntrandoVoz] = useState(false);
   /** RF-31: a mídia da voz caiu e está voltando. */
   const [reconectandoVoz, setReconectandoVoz] = useState(false);
@@ -1261,6 +1263,7 @@ function TelaDoServidor({
       aoMusica: acoes.definirMusica,
       aoAmizades: acoes.definirAmizades,
       aoLoja: acoes.definirPontos,
+      aoRoubado: (p) => setAvisoRoubo((a) => ({ texto: textoRoubado(p), n: (a?.n ?? 0) + 1 })),
       aoAudiosLoja: acoes.definirAudiosLoja,
       // audios-na-loja (RF-5): áudio comprado tocado no meu canal; o áudio vem do servidor (posso não ter).
       aoAudioTocado: ({ audio, porUsuarioId, canalVozId }) => {
@@ -2410,6 +2413,7 @@ function TelaDoServidor({
                   </button>
                 </div>
               )}
+              <AvisoRoubo aviso={avisoRoubo} aoFechar={() => setAvisoRoubo(null)} />
               {avisoChamar && (
                 <p className={avisoChamar.erro ? 'erro' : 'aviso-ok'} role="status" key={avisoChamar.n}>
                   {avisoChamar.texto}
@@ -2452,6 +2456,7 @@ function TelaDoServidor({
                         <span className="so-leitor"> pontos, abrir a loja</span>
                       </button>
                     )}
+                    {pontos && <IndicadoresPontos estado={pontos} />}
                   </div>
                   <button
                     type="button"

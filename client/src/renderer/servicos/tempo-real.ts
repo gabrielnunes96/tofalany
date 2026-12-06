@@ -87,6 +87,8 @@ export interface OuvintesTempoReal {
   aoAmizades?(amizades: AmizadeDto[], conhecidos: UsuarioDto[]): void;
   /** Pontos e loja: saldo ou itens da conta mudaram. */
   aoLoja?(estado: LojaEstadoDto): void;
+  /** pocoes-e-bonus (RN-18): alguém do canal roubou pontos desta conta (servidor antigo nunca manda). */
+  aoRoubado?(p: { deId: number; deNome: string; valor: number }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou. */
   aoAudiosLoja?(audios: AudioLojaDto[]): void;
   /** audios-na-loja: alguém tocou um áudio comprado no meu canal (o áudio vem inteiro). */
@@ -228,6 +230,7 @@ export function conectarTempoReal(
   socket.on('musica:estado', (estado) => ouvintes.aoMusica?.(estado));
   socket.on('amizades:atualizadas', ({ amizades, conhecidos }) => ouvintes.aoAmizades?.(amizades, conhecidos));
   socket.on('loja:estado', (estado) => ouvintes.aoLoja?.(estado));
+  socket.on('pontos:roubado', (p) => ouvintes.aoRoubado?.(p));
   socket.on('loja:audios', (audios) => ouvintes.aoAudiosLoja?.(audios));
   socket.on('audio:tocado', (p) => ouvintes.aoAudioTocado?.(p));
   socket.on('sessao:revogada', ({ motivo, detalhe }) => revogar(motivo, detalhe));
