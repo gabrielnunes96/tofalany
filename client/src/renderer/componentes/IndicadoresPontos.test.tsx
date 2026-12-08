@@ -126,6 +126,17 @@ describe('explicação dos itens do painel (explicar-bonus, T2)', () => {
   });
 });
 
+describe('Golpe de mestre (larapio-premio-raro, T2)', () => {
+  it('CA-8: a vítima do prêmio raro recebe o aviso especial; CA-10: o roubo comum fica como antes', () => {
+    expect(textoRoubado({ deNome: 'ana', valor: 6000, premio: true })).toBe('Golpe de mestre! ana roubou 6.000 pontos de você.');
+    expect(textoRoubado({ deNome: 'ana', valor: 640 })).toBe('ana roubou 640 pontos de você.');
+  });
+
+  it('CA-9: sem pontos levados, nunca é golpe de mestre', () => {
+    expect(textoRoubado({ deNome: 'ana', valor: 0, premio: true })).toBe('ana tentou roubar seus pontos, mas não levou nada.');
+  });
+});
+
 describe('textoRoubado (RN-18)', () => {
   it('mostra quem roubou e quanto', () => {
     expect(textoRoubado({ deNome: 'Ana', valor: 1234 })).toBe('Ana roubou 1.234 pontos de você.');

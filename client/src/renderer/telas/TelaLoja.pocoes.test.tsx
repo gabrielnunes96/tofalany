@@ -193,3 +193,20 @@ describe('Como ganhar pontos com os números (explicar-bonus, T3)', () => {
     expect(texto).not.toMatch(/Transmitir|Sequência/);
   });
 });
+
+describe('Golpe de mestre na compra (larapio-premio-raro, T2)', () => {
+  it('CA-8: o prêmio raro mostra o aviso especial; CA-9 e CA-10: sem marca ou sem pontos, o aviso de sempre', () => {
+    const beto = { id: 3, nome: 'Beto' };
+    expect(textoResultadoPocao('roubada', { valor: 6000, vitima: beto, premio: true }, 0)).toBe('Golpe de mestre! Você roubou 6.000 pontos de Beto!');
+    expect(textoResultadoPocao('roubada', { valor: 640, vitima: beto }, 0)).toBe('Você roubou 640 pontos de Beto!');
+    expect(textoResultadoPocao('roubada', { valor: 0, vitima: beto, premio: true }, 0)).toBe('Beto não tinha nada para roubar.');
+  });
+
+  it('CA-8 pela tela: a compra com prêmio raro mostra o golpe de mestre', async () => {
+    montar(estado({ saldo: 1000 }), { resposta: { estado: estado({ saldo: 6600 }), resultado: { valor: 6000, vitima: { id: 3, nome: 'Beto' }, premio: true } } });
+    fireEvent.click(within(await cartao('Poção do Larápio')).getByRole('button', { name: 'Comprar por 400 pontos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar' }));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Golpe de mestre! Você roubou 6.000 pontos de Beto!'));
+  });
+});
+

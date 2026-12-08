@@ -65,10 +65,13 @@ export function explicarSequencia(regras: RegrasBonusDto | null): string {
   return `Dias seguidos em que você ficou pelo menos ${min} min na voz com alguém. Do 2º dia seguido em diante, +${pct}% por dia nos pontos de voz, até +${max}%. Um dia sem os ${min} min zera.`;
 }
 
-/** pocoes-e-bonus (RN-18): aviso para quem foi roubado; sempre com o nome de quem roubou. */
-export function textoRoubado({ deNome, valor }: { deNome: string; valor: number }): string {
+/**
+ * pocoes-e-bonus (RN-18): aviso para quem foi roubado; sempre com o nome de quem roubou.
+ * larapio-premio-raro (RN-6): no prêmio raro (o servidor só marca quando levou algo), começa com "Golpe de mestre!".
+ */
+export function textoRoubado({ deNome, valor, premio }: { deNome: string; valor: number; premio?: boolean }): string {
   if (valor <= 0) return `${deNome} tentou roubar seus pontos, mas não levou nada.`;
-  return `${deNome} roubou ${valor.toLocaleString('pt-BR')} ${valor === 1 ? 'ponto' : 'pontos'} de você.`;
+  return `${premio ? 'Golpe de mestre! ' : ''}${deNome} roubou ${valor.toLocaleString('pt-BR')} ${valor === 1 ? 'ponto' : 'pontos'} de você.`;
 }
 
 /**
