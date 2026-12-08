@@ -69,7 +69,19 @@ export interface Config {
     /** pocoes-e-bonus (RN-2, RN-5, RN-6): bônus em % sobre o ganho base; a sequência conta com `minutosDia` válidos. */
     bonus: { transmissaoPct: number; juntosPct: number; sequenciaPctDia: number; sequenciaMaxPct: number; minutosDia: number };
     /** pocoes-e-bonus (RN-9 a RN-17): multiplicadores em milésimos (3000 = ×3), duração em minutos válidos, faixas e limites por dia. */
-    pocoes: { impulsoMilesimos: number; grupoMilesimos: number; minutos: number; caosFaixa: number; roubadaMax: number; limiteDiaCaos: number; limiteDiaRoubada: number };
+    pocoes: {
+      impulsoMilesimos: number;
+      grupoMilesimos: number;
+      minutos: number;
+      caosFaixa: number;
+      /** larapio-premio-raro (RN-1, RN-3): faixa comum do roubo e o prêmio raro, com a chance em vezes por mil. */
+      roubadaMin: number;
+      roubadaMax: number;
+      roubadaPremio: number;
+      roubadaPremioPorMil: number;
+      limiteDiaCaos: number;
+      limiteDiaRoubada: number;
+    };
   };
   /**
    * Busca de GIF (Klipy). Sem KLIPY_API_KEY, desligada. KLIPY_URL só existe para os testes (Klipy falsa):
@@ -176,13 +188,26 @@ export function lerConfig(ambiente: Ambiente = process.env): Config {
         grupoMilesimos: inteiro('POCAO_GRUPO_MILESIMOS', ambiente.POCAO_GRUPO_MILESIMOS, 1500, 1000, 100_000),
         minutos: inteiro('POCAO_MINUTOS', ambiente.POCAO_MINUTOS, 120, 1, 10_000),
         caosFaixa: inteiro('POCAO_CAOS_FAIXA', ambiente.POCAO_CAOS_FAIXA, 2000, 1, 1_000_000),
-        roubadaMax: inteiro('POCAO_ROUBADA_MAX', ambiente.POCAO_ROUBADA_MAX, 500, 1, 1_000_000),
+        ...lerRoubo(ambiente),
         limiteDiaCaos: inteiro('LIMITE_DIA_CAOS', ambiente.LIMITE_DIA_CAOS, 1, 1, 100),
         limiteDiaRoubada: inteiro('LIMITE_DIA_ROUBADA', ambiente.LIMITE_DIA_ROUBADA, 1, 1, 100),
       },
       minutoMs: inteiro('PONTOS_MINUTO_MS', ambiente.PONTOS_MINUTO_MS, 60_000, 50),
       tiqueMs: inteiro('PONTOS_TIQUE_MS', ambiente.PONTOS_TIQUE_MS, 15_000, 20),
     },
+  };
+}
+
+/** larapio-premio-raro (RN-1, RN-3, RN-4): faixa comum (padrão 200 a 1.000) e prêmio raro (6.000, 1 por mil). */
+function lerRoubo(ambiente: Ambiente): Pick<Config['pontos']['pocoes'], 'roubadaMin' | 'roubadaMax' | 'roubadaPremio' | 'roubadaPremioPorMil'> {
+  const roubadaMin = inteiro('POCAO_ROUBADA_MIN', ambiente.POCAO_ROUBADA_MIN, 200, 0, 1_000_000);
+  const roubadaMax = inteiro('POCAO_ROUBADA_MAX', ambiente.POCAO_ROUBADA_MAX, 1000, 1, 1_000_000);
+  if (roubadaMin > roubadaMax) throw new Error(`POCAO_ROUBADA_MIN (${roubadaMin}) não pode ser maior que POCAO_ROUBADA_MAX (${roubadaMax}).`);
+  return {
+    roubadaMin,
+    roubadaMax,
+    roubadaPremio: inteiro('POCAO_ROUBADA_PREMIO', ambiente.POCAO_ROUBADA_PREMIO, 6000, 1, 1_000_000),
+    roubadaPremioPorMil: inteiro('POCAO_ROUBADA_PREMIO_POR_MIL', ambiente.POCAO_ROUBADA_PREMIO_POR_MIL, 1, 0, 1000),
   };
 }
 

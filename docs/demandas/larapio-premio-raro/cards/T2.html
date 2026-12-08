@@ -1,0 +1,26 @@
+<h3>Origem</h3>
+<p>Demanda larapio-premio-raro, T2: aviso especial do prêmio raro no app (RN-5, RN-6; CA-7 a CA-10).</p>
+<h3>Padrão</h3>
+<p>Os mesmos textos de resultado e de aviso da vítima; a marca <code>premio</code> vem do servidor (T1).</p>
+
+<h3>Implementação (07/12/2026, commit c94653d)</h3>
+<ul>
+  <li><b>TelaLoja.tsx:</b> <code>textoResultadoPocao</code> da roubada com <code>premio</code>: "Golpe de mestre! Você roubou X de Y!".</li>
+  <li><b>IndicadoresPontos.tsx:</b> <code>textoRoubado</code> com <code>premio</code>: "Golpe de mestre! Y roubou X de você.". Sem pontos levados, o aviso de sempre.</li>
+  <li><b>servicos/tempo-real.ts:</b> o tipo do ouvinte <code>aoRoubado</code> com <code>premio</code>.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>IndicadoresPontos.test.tsx</code> (+2) e <code>TelaLoja.pocoes.test.tsx</code> (+2): prêmio com aviso especial (CA-8), roubo comum sem (CA-10), prêmio sem pontos sem (CA-9), e a tela com o resultado do prêmio. O teste existente da loja segue garantindo que nenhuma faixa aparece (CA-7). Suíte completa: 1252 passando.</p>
+
+<h3>Revisão</h3>
+<p>Diff de três linhas de código, conferido à mão: o app antigo ignora a marca e mostra o aviso de sempre, com o valor certo.</p>
+
+<h3>Validação (local, 07/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1252 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>adiado</td><td>T3</td></tr>
+</table>

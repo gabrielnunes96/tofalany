@@ -107,7 +107,7 @@ export interface TempoReal {
   /** Estado da loja com o que vale agora (poções, bônus, jogo detectado: pocoes-e-bonus RF-6). */
   estadoLoja(usuarioId: number): LojaEstadoDto;
   /** pocoes-e-bonus (RN-18): avisa todas as conexões da vítima de quem roubou e quanto. */
-  avisarRoubo(vitimaId: number, roubo: { deId: number; deNome: string; valor: number }): void;
+  avisarRoubo(vitimaId: number, roubo: { deId: number; deNome: string; valor: number; premio?: true }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou; cada conexão recebe a da sua conta. */
   avisarAudiosLoja(): void;
 }

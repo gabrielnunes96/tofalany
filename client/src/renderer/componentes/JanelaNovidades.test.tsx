@@ -52,4 +52,10 @@ describe('JanelaNovidades', () => {
     expect(notas.itens.map((i) => i.titulo)).toEqual(['Bônus explicados', 'Como ganhar pontos']);
     for (const t of notas.itens.flatMap((i) => [i.titulo, i.texto])) expect(t).not.toMatch(/\d/);
   });
+
+  it('larapio-premio-raro (T3): a 0.24.0 fala do Larápio sem números', () => {
+    const notas = NOVIDADES['0.24.0']!;
+    expect(notas.itens.map((i) => i.titulo)).toEqual(['Poção do Larápio']);
+    for (const t of notas.itens.flatMap((i) => [i.titulo, i.texto])) expect(t).not.toMatch(/\d/);
+  });
 });

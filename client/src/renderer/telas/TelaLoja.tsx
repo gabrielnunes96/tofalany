@@ -74,7 +74,9 @@ export function textoResultadoPocao(tipo: TipoPocao, r: ResultadoPocaoDto | unde
     if (r.valor < 0) return `O caos levou ${pontos(-r.valor)}. Saldo: ${pontos(saldo)}.`;
     return `O caos não mexeu no seu saldo. Saldo: ${pontos(saldo)}.`;
   }
-  if (tipo === 'roubada' && r?.vitima) return r.valor > 0 ? `Você roubou ${pontos(r.valor)} de ${r.vitima.nome}!` : `${r.vitima.nome} não tinha nada para roubar.`;
+  // larapio-premio-raro (RN-6): o prêmio raro (marcado pelo servidor só quando levou algo) vira "Golpe de mestre!".
+  if (tipo === 'roubada' && r?.vitima)
+    return r.valor > 0 ? `${r.premio ? 'Golpe de mestre! ' : ''}Você roubou ${pontos(r.valor)} de ${r.vitima.nome}!` : `${r.vitima.nome} não tinha nada para roubar.`;
   if (tipo === 'impulso') return 'Poção de impulso ativa: seus pontos em voz rendem mais.';
   if (tipo === 'grupo') return 'Poção de grupo ativa: todo mundo no seu canal ganha mais.';
   if (tipo === 'escudo') return 'Escudo guardado para a próxima poção do caos.';

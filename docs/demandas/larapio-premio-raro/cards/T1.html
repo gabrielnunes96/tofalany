@@ -1,0 +1,26 @@
+<h3>Origem</h3>
+<p>Demanda larapio-premio-raro, T1: sorteio novo do roubo no servidor (RN-1 a RN-4, RN-6; CA-1 a CA-6, CA-9, CA-10).</p>
+<h3>Padrão</h3>
+<p>Mesmo gerador seguro (<code>randomInt</code>) e mesma transação de <code>comprarRoubada</code>; números na configuração, validados no boot.</p>
+
+<h3>Implementação (07/12/2026, commit 9145abe)</h3>
+<ul>
+  <li><b>config.ts:</b> <code>lerRoubo</code> com <code>POCAO_ROUBADA_MIN</code> (200), <code>POCAO_ROUBADA_MAX</code> (1.000), <code>POCAO_ROUBADA_PREMIO</code> (6.000) e <code>POCAO_ROUBADA_PREMIO_POR_MIL</code> (1, de 0 a 1.000); mínimo maior que o máximo derruba o boot com mensagem.</li>
+  <li><b>dominio/loja.ts:</b> <code>sortearRoubo</code> (prêmio com <code>sortear(0, 1000) &lt; porMil</code>; senão de mínimo a máximo, inclusive); <code>comprarRoubada</code> marca <code>premio</code> só quando saiu o prêmio e algo foi levado.</li>
+  <li><b>routes/loja.ts:</b> <code>premio</code> no aviso <code>pontos:roubado</code> e no log da compra.</li>
+  <li><b>shared:</b> <code>premio?: true</code> no resultado e no aviso. <b>deploy/exemplo.env:</b> as configurações novas documentadas.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>pocoes-roubada.test.ts</code> (+7): extremos 200 e 1.000 (CA-1), prêmio com vítima de 10.000 (CA-2), 100.000 sorteios reais (CA-3), vítima com 150 e vítima zerada no prêmio (CA-4, CA-9), outra configuração e chance zero (CA-5), configuração inválida (CA-6), comum sem marca (CA-10). Testes antigos ajustados à ordem nova do sorteio (vítima, prêmio, valor). Suíte completa: 1248 passando.</p>
+
+<h3>Revisão</h3>
+<p>Revisor: sem achados graves ou médios. Aplicado: <code>exemplo.env</code> atualizado. Aceitos: o teste de 100.000 sorteios tem chance de falso alarme de cerca de 1 em 1 milhão; uma VM com <code>POCAO_ROUBADA_MAX</code> abaixo de 200 sem o mínimo não sobe, com mensagem clara (a VM não define nenhum dos dois, conferido em 07/12/2026).</p>
+
+<h3>Validação (local, 07/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1248 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+</table>

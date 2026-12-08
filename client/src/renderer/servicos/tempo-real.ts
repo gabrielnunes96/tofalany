@@ -88,7 +88,7 @@ export interface OuvintesTempoReal {
   /** Pontos e loja: saldo ou itens da conta mudaram. */
   aoLoja?(estado: LojaEstadoDto): void;
   /** pocoes-e-bonus (RN-18): alguém do canal roubou pontos desta conta (servidor antigo nunca manda). */
-  aoRoubado?(p: { deId: number; deNome: string; valor: number }): void;
+  aoRoubado?(p: { deId: number; deNome: string; valor: number; premio?: true }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou. */
   aoAudiosLoja?(audios: AudioLojaDto[]): void;
   /** audios-na-loja: alguém tocou um áudio comprado no meu canal (o áudio vem inteiro). */

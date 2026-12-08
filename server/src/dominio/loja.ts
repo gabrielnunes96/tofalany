@@ -229,6 +229,15 @@ export function usadasHoje(banco: Banco, usuarioId: number, tipo: TipoPocao, ago
 export type Sortear = (min: number, max: number) => number;
 export const sortearSeguro: Sortear = (min, max) => randomInt(min, max);
 
+/**
+ * larapio-premio-raro (RN-1): valor do roubo antes do limite do saldo. Com chance de `roubadaPremioPorMil` em mil, o prêmio
+ * raro; senão, um inteiro de `roubadaMin` a `roubadaMax` (com os dois), todos com a mesma chance.
+ */
+export function sortearRoubo(cfg: Config['pontos']['pocoes'], sortear: Sortear = sortearSeguro): { valor: number; premio: boolean } {
+  if (sortear(0, 1000) < cfg.roubadaPremioPorMil) return { valor: cfg.roubadaPremio, premio: true };
+  return { valor: sortear(cfg.roubadaMin, cfg.roubadaMax + 1), premio: false };
+}
+
 export interface OpcoesPocao {
   agora?: number;
   sortear?: Sortear;
@@ -297,7 +306,8 @@ export function comprarPocao(
 /**
  * Poção roubada (pocoes-e-bonus RN-16 a RN-18; ADR-4), numa transação: limite do dia, alguém para roubar, débito do
  * preço, sorteio da vítima entre `candidatos` (quem está na voz do mesmo canal, sem o comprador e sem quem está em
- * carência, montado pela rota; o ToOuvini nunca entra na presença de voz) e do valor (0 a `roubadaMax`, limitado ao saldo da vítima), e o extrato dos dois.
+ * carência, montado pela rota; o ToOuvini nunca entra na presença de voz) e do valor (`sortearRoubo`, limitado ao saldo da vítima), e o extrato dos dois.
+ * larapio-premio-raro (RN-6): `premio` só quando saiu o prêmio raro e algum ponto foi levado.
  * Roubo de 0 também vale (R-14): a poção foi usada.
  */
 export function comprarRoubada(
@@ -320,7 +330,8 @@ export function comprarRoubada(
       const r = banco.prepare('UPDATE pontos_saldos SET saldo = saldo - ?, atualizado_em = ? WHERE usuario_id = ? AND saldo >= ?').run(preco, agora, usuarioId, preco);
       if (r.changes === 0) throw new ErroHttp(409, 'saldo_insuficiente', `Faltam ${preco - saldoDe(banco, usuarioId)} pontos.`);
       const vitima = outros[sortear(0, outros.length)]!;
-      const valor = Math.min(sortear(0, cfg.pocoes.roubadaMax + 1), saldoDe(banco, vitima));
+      const sorteio = sortearRoubo(cfg.pocoes, sortear);
+      const valor = Math.min(sorteio.valor, saldoDe(banco, vitima));
       if (valor > 0) {
         // Só credita o que de fato saiu da vítima; senão desfaz tudo (preço incluído).
         const debito = banco.prepare('UPDATE pontos_saldos SET saldo = saldo - ?, atualizado_em = ? WHERE usuario_id = ? AND saldo >= ?').run(valor, agora, vitima, valor);
@@ -332,7 +343,7 @@ export function comprarRoubada(
       movimento.run(usuarioId, 'roubo', null, valor, vitima, agora, agora);
       movimento.run(vitima, 'roubo', null, -valor, usuarioId, agora, agora);
       const nome = (banco.prepare('SELECT nome_exibicao AS n FROM usuarios WHERE id = ?').get(vitima) as { n: string } | undefined)?.n ?? 'Alguém';
-      return { valor: preco, resultado: { valor, vitima: { id: vitima, nome } } };
+      return { valor: preco, resultado: { valor, vitima: { id: vitima, nome }, ...(sorteio.premio && valor > 0 ? { premio: true as const } : {}) } };
     })
     .immediate();
 }

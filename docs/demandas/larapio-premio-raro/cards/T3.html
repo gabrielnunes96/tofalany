@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda larapio-premio-raro, T3: notas da 0.24.0, E2E e validação completa (CA-8).</p>
+
+<h3>Implementação (07/12/2026, commit 44bfb3d)</h3>
+<ul>
+  <li><b>shared/src/novidades.ts:</b> 0.24.0 com a nota "Poção do Larápio" (sem números).</li>
+  <li><b>e2e/pocoes.spec.ts:</b> o servidor do E2E roda com <code>POCAO_ROUBADA_PREMIO_POR_MIL=1000</code> (prêmio sempre); o aviso da vítima começa com "Golpe de mestre!".</li>
+</ul>
+
+<h3>Testes</h3>
+<p><code>JanelaNovidades.test.tsx</code> (+1). Suíte unitária: 1253 passando. E2E: 64 passando e 4 pulados (pacote).</p>
+
+<h3>Validação (local, 07/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1253 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+  <tr><td>npm run test:e2e</td><td>ok</td><td>64 passando, 4 pulados</td></tr>
+</table>

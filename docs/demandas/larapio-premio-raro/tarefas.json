@@ -1,0 +1,66 @@
+{
+  "demanda": "larapio-premio-raro",
+  "titulo": "Poção do Larápio com prêmio raro",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Sorteio novo do roubo no servidor",
+      "descricao": "config.ts: roubadaMin, roubadaMax (1000), roubadaPremio, roubadaPremioPorMil com validação (mínimo <= máximo). dominio/loja.ts: sortearRoubo(cfg, sortear) e comprarRoubada com premio no resultado (só se levou algo). routes/loja.ts: premio no aviso pontos:roubado e no log. shared: ResultadoPocaoDto.premio? e payload de pontos:roubado.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-4",
+        "CA-5",
+        "CA-6",
+        "CA-9",
+        "CA-10"
+      ],
+      "validacao": "vitest pocoes-roubada e pocoes-base; build e lint",
+      "estado": "feito",
+      "wi": null,
+      "commit": "9145abe"
+    },
+    {
+      "id": "T2",
+      "titulo": "Aviso especial do prêmio raro no app",
+      "descricao": "textoResultadoPocao (roubada com premio): 'Golpe de mestre! Você roubou X de Y!'; textoRoubado com premio: 'Golpe de mestre! Y roubou X de você.'; TelaPrincipal repassa premio do evento.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-7",
+        "CA-8",
+        "CA-9",
+        "CA-10"
+      ],
+      "validacao": "vitest TelaLoja.pocoes e IndicadoresPontos; build e lint",
+      "estado": "feito",
+      "wi": null,
+      "commit": "c94653d"
+    },
+    {
+      "id": "T3",
+      "titulo": "Notas, E2E e validação completa",
+      "descricao": "Notas da 0.24.0 sem números. E2E pocoes.spec: com POCAO_ROUBADA_PREMIO_POR_MIL=1000, o aviso da vítima começa com 'Golpe de mestre!'. Build, lint, testes e E2E completos; voltar os prints antigos.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-8"
+      ],
+      "validacao": "npm run build, lint, test e test:e2e verdes",
+      "estado": "feito",
+      "wi": null,
+      "commit": "44bfb3d"
+    }
+  ]
+}
