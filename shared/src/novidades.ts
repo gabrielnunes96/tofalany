@@ -9,6 +9,11 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.24.0': {
+    itens: [
+      { titulo: 'Poção do Larápio', texto: 'cada roubo agora rende mais, e de vez em quando, bem de vez em quando, sai um golpe de mestre.' },
+    ],
+  },
   '0.23.0': {
     itens: [
       { titulo: 'Bônus explicados', texto: 'passe o mouse (ou clique) em cada item abaixo do seu saldo, como a Sequência, para ver o que ele é e quanto rende.' },

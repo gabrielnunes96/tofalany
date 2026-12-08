@@ -23,9 +23,9 @@ test.beforeEach(async () => {
   const { construirApp } = await import('../../server/dist/app.js');
   const { lerConfig } = await import('../../server/dist/config.js');
   // Faixa do caos mínima: o resultado fica entre -1 e +1 e o saldo é previsível. Sequência a +7% por dia (explicar-bonus:
-  // o número que o app mostra vem do servidor).
+  // o número que o app mostra vem do servidor). O Larápio sempre dá o prêmio raro (larapio-premio-raro: o golpe de mestre).
   servidor = (await construirApp(
-    lerConfig({ LOG: 'false', BANCO: ':memory:', CODIGO_CONVITE: CONVITE, TENTATIVAS_POR_MINUTO: '1000', POCAO_CAOS_FAIXA: '1', BONUS_SEQUENCIA_PCT_DIA: '7' }),
+    lerConfig({ LOG: 'false', BANCO: ':memory:', CODIGO_CONVITE: CONVITE, TENTATIVAS_POR_MINUTO: '1000', POCAO_CAOS_FAIXA: '1', BONUS_SEQUENCIA_PCT_DIA: '7', POCAO_ROUBADA_PREMIO_POR_MIL: '1000' }),
   )) as typeof servidor;
   await servidor.listen({ port: 0, host: '127.0.0.1' });
   url = `http://127.0.0.1:${(servidor.server.address() as AddressInfo).port}`;
@@ -119,7 +119,9 @@ test('poções: impulso, escudo e caos pela loja; painel e extrato; aviso de rou
   const valor = (r.json() as { resultado: { valor: number; vitima: { nome: string } } }).resultado;
   expect(valor.vitima.nome).toBe('ana');
   const aviso = j.getByTestId('aviso-roubo');
-  await expect(aviso).toContainText(valor.valor > 0 ? `beto roubou ${valor.valor.toLocaleString('pt-BR')}` : 'beto tentou roubar');
+  // larapio-premio-raro (CA-8): com o prêmio raro, o aviso da vítima é o "Golpe de mestre!" (a Ana tem saldo, então algo é levado).
+  expect(valor.valor).toBeGreaterThan(0);
+  await expect(aviso).toContainText(`Golpe de mestre! beto roubou ${valor.valor.toLocaleString('pt-BR')}`);
   await expect(j.getByTestId('saldo-painel')).toHaveText((saldoAntes - valor.valor).toLocaleString('pt-BR'));
   if (valor.valor > 0) await expect(j.getByRole('list', { name: 'Extrato' })).toContainText('beto roubou de você');
   // O aviso some sozinho.
