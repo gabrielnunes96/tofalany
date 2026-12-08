@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as conectar, type Socket } from 'socket.io-client';
 import type { CanalDto, CompraPocaoDto, EventosCliente, EventosServidor, LojaEstadoDto } from '@tofalando/shared';
-import { comprarRoubada, creditar, estadoLoja, extrato, type Sortear } from '../src/dominio/loja.js';
+import { comprarRoubada, creditar, estadoLoja, extrato, sortearRoubo, sortearSeguro, type Sortear } from '../src/dominio/loja.js';
 import { lerConfig } from '../src/config.js';
 import { listarAuditoria } from '../src/dominio/auditoria.js';
 import { appTeste, cadastrar } from './apoio.js';
@@ -38,7 +38,7 @@ describe('poção roubada (domínio)', () => {
   it('CA-26: Beto com 300 → o valor sorteado sai dele e entra na Ana, com 3 linhas no extrato', async () => {
     await preparar();
     creditar(app!.banco, 3, 300, null);
-    const r = comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 230) });
+    const r = comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 999, 230) });
     expect(r).toEqual({ valor: 400, resultado: { valor: 230, vitima: { id: 3, nome: 'beto' } } });
     expect([saldo(2), saldo(3)]).toEqual([1000 - 400 + 230, 70]);
     expect(extrato(app!.banco, 2).slice(0, 2).map((m) => [m.tipo, m.item, m.valor, m.nomeOutraPessoa])).toEqual([
@@ -51,9 +51,9 @@ describe('poção roubada (domínio)', () => {
   it('o roubo nunca passa do saldo da vítima; vítima zerada é roubo de 0 (registrado)', async () => {
     await preparar();
     creditar(app!.banco, 3, 120, null);
-    expect(comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 500) }).resultado.valor).toBe(120);
+    expect(comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 999, 500) }).resultado.valor).toBe(120);
     expect(saldo(3)).toBe(0);
-    expect(comprarRoubada(app!.banco, 2, [4], cfg, { agora: HOJE + 24 * 60 * 60_000, sortear: fixo(0, 500) }).resultado).toEqual({ valor: 0, vitima: { id: 4, nome: 'caio' } });
+    expect(comprarRoubada(app!.banco, 2, [4], cfg, { agora: HOJE + 24 * 60 * 60_000, sortear: fixo(0, 999, 500) }).resultado).toEqual({ valor: 0, vitima: { id: 4, nome: 'caio' } });
     expect(extrato(app!.banco, 4)[0]).toMatchObject({ tipo: 'roubo', valor: 0, nomeOutraPessoa: 'ana' });
   });
 
@@ -71,9 +71,79 @@ describe('poção roubada (domínio)', () => {
     expect(() => comprarRoubada(app!.banco, 2, [], cfg, { agora: HOJE })).toThrow(expect.objectContaining({ codigo: 'sem_vitima' }));
     expect(() => comprarRoubada(app!.banco, 2, [2], cfg, { agora: HOJE })).toThrow(expect.objectContaining({ codigo: 'sem_vitima' }));
     expect(saldo(2)).toBe(1000);
-    comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 0) });
+    comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 999, 0) });
     expect(() => comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE + 60_000 })).toThrow(expect.objectContaining({ codigo: 'limite_diario', message: 'Você já usou a Poção do Larápio hoje.' }));
     expect(saldo(2)).toBe(600);
+  });
+});
+
+describe('prêmio raro do Larápio (larapio-premio-raro, T1)', () => {
+  /** Um sorteio que devolve o mínimo ou o máximo pedido, e o prêmio (0) ou não (999). */
+  const extremo = (premio: boolean, ponta: 'min' | 'max'): Sortear => {
+    let primeiro = true;
+    return (min, max) => {
+      if (primeiro) {
+        primeiro = false;
+        return premio ? 0 : 999;
+      }
+      return ponta === 'min' ? min : max - 1;
+    };
+  };
+
+  it('CA-1: o comum vai de 200 a 1.000, com os dois extremos', () => {
+    expect(sortearRoubo(cfg.pocoes, extremo(false, 'min'))).toEqual({ valor: 200, premio: false });
+    expect(sortearRoubo(cfg.pocoes, extremo(false, 'max'))).toEqual({ valor: 1000, premio: false });
+  });
+
+  it('CA-3: em 100.000 sorteios reais, o prêmio sai perto de 0,1% e o comum nunca sai da faixa', () => {
+    let premios = 0;
+    for (let i = 0; i < 100_000; i++) {
+      const r = sortearRoubo(cfg.pocoes, sortearSeguro);
+      if (r.premio) {
+        premios++;
+        expect(r.valor).toBe(6000);
+      } else if (r.valor < 200 || r.valor > 1000) throw new Error(`fora da faixa: ${r.valor}`);
+    }
+    expect(premios).toBeGreaterThanOrEqual(50);
+    expect(premios).toBeLessThanOrEqual(150);
+  });
+
+  it('CA-5: outra configuração (100 a 300, prêmio 2.000 com 10 por mil)', () => {
+    const outra = lerConfig({ POCAO_ROUBADA_MIN: '100', POCAO_ROUBADA_MAX: '300', POCAO_ROUBADA_PREMIO: '2000', POCAO_ROUBADA_PREMIO_POR_MIL: '10' }).pontos.pocoes;
+    expect(sortearRoubo(outra, () => 9)).toEqual({ valor: 2000, premio: true });
+    expect(sortearRoubo(outra, extremo(false, 'min'))).toEqual({ valor: 100, premio: false });
+    expect(sortearRoubo(outra, extremo(false, 'max'))).toEqual({ valor: 300, premio: false });
+    // Chance zero: o prêmio nunca sai.
+    expect(sortearRoubo(lerConfig({ POCAO_ROUBADA_PREMIO_POR_MIL: '0' }).pontos.pocoes, () => 0).premio).toBe(false);
+  });
+
+  it('CA-6: configuração inválida não sobe, dizendo qual', () => {
+    expect(() => lerConfig({ POCAO_ROUBADA_MIN: '900', POCAO_ROUBADA_MAX: '800' })).toThrow(/POCAO_ROUBADA_MIN \(900\) não pode ser maior que POCAO_ROUBADA_MAX \(800\)/);
+    expect(() => lerConfig({ POCAO_ROUBADA_PREMIO_POR_MIL: '1001' })).toThrow(/POCAO_ROUBADA_PREMIO_POR_MIL/);
+  });
+
+  it('CA-2: prêmio com a vítima com 10.000: leva 6.000 e o resultado vem marcado', async () => {
+    await preparar();
+    creditar(app!.banco, 3, 10_000, null);
+    const r = comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 0) });
+    expect(r.resultado).toEqual({ valor: 6000, vitima: { id: 3, nome: 'beto' }, premio: true });
+    expect([saldo(2), saldo(3)]).toEqual([1000 - 400 + 6000, 4000]);
+  });
+
+  it('CA-4 e CA-9: vítima com 150 perde 150 (prêmio ou comum); vítima zerada no prêmio não marca', async () => {
+    await preparar();
+    creditar(app!.banco, 3, 150, null);
+    expect(comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 999, 800) }).resultado).toEqual({ valor: 150, vitima: { id: 3, nome: 'beto' } });
+    expect(saldo(3)).toBe(0);
+    creditar(app!.banco, 4, 150, null);
+    expect(comprarRoubada(app!.banco, 2, [4], cfg, { agora: HOJE + 24 * 60 * 60_000, sortear: fixo(0, 0) }).resultado).toEqual({ valor: 150, vitima: { id: 4, nome: 'caio' }, premio: true });
+    expect(comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE + 2 * 24 * 60 * 60_000, sortear: fixo(0, 0) }).resultado).toEqual({ valor: 0, vitima: { id: 3, nome: 'beto' } });
+  });
+
+  it('CA-10: roubo comum não vem marcado', async () => {
+    await preparar();
+    creditar(app!.banco, 3, 5000, null);
+    expect(comprarRoubada(app!.banco, 2, [3], cfg, { agora: HOJE, sortear: fixo(0, 999, 640) }).resultado).toEqual({ valor: 640, vitima: { id: 3, nome: 'beto' } });
   });
 });
 
@@ -113,7 +183,8 @@ describe('poção roubada (servidor de verdade)', () => {
     const valor = corpo.resultado!.valor;
     expect(valor).toBeGreaterThanOrEqual(0);
     expect(valor).toBeLessThanOrEqual(300);
-    expect(await aviso).toEqual({ deId: 2, deNome: 'ana', valor });
+    // Com 1 chance em mil sai o prêmio raro (marcado); o resto do aviso é igual.
+    expect(await aviso).toMatchObject({ deId: 2, deNome: 'ana', valor });
     expect([saldo(2), saldo(3), saldo(4)]).toEqual([600 + valor, 300 - valor, 300]);
     expect(corpo.estado.bloqueiosHoje).toEqual({ roubada: true });
     const registro = listarAuditoria(app!.banco).registros.find((x) => x.tipo === 'pontos_roubo');

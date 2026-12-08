@@ -816,7 +816,8 @@ export interface EventosServidor {
   /** Pontos e loja: saldo ou itens da conta mudaram (crédito de voz ou compra), em todas as conexões dela. */
   'loja:estado': (estado: LojaEstadoDto) => void;
   /** pocoes-e-bonus (RN-18): alguém do canal roubou pontos desta conta. */
-  'pontos:roubado': (payload: { deId: number; deNome: string; valor: number }) => void;
+  /** larapio-premio-raro (RN-6): `premio` quando foi o prêmio raro (ausente = roubo comum ou servidor antigo). */
+  'pontos:roubado': (payload: { deId: number; deNome: string; valor: number; premio?: true }) => void;
   /** audios-na-loja: a lista do "Meus sons" mudou (compra, cadastro, renomear, raridade). */
   'loja:audios': (audios: AudioLojaDto[]) => void;
   'sessao:revogada': (payload: { motivo: MotivoRevogacao; detalhe?: string | null }) => void;

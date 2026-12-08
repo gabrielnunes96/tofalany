@@ -99,11 +99,11 @@ export function registrarRotasLoja(app: FastifyInstance, banco: Banco, config: C
     const vitima = resultado.vitima;
     registrarAuditoria(banco, { tipo: 'loja_compra', atorId: usuarioId, detalhes: { item: 'poção roubada', pontos: valor } });
     registrarAuditoria(banco, { tipo: 'pontos_roubo', atorId: usuarioId, alvoUsuarioId: vitima.id, detalhes: { pontos: resultado.valor } });
-    log.info({ usuarioId, pocao: 'roubada', preco: valor, vitima: vitima.id, roubado: resultado.valor }, 'poção comprada');
+    log.info({ usuarioId, pocao: 'roubada', preco: valor, vitima: vitima.id, roubado: resultado.valor, premio: !!resultado.premio }, 'poção comprada');
     tempoReal.avisarLoja(usuarioId);
     tempoReal.avisarLoja(vitima.id);
     const nome = (banco.prepare('SELECT nome_exibicao AS n FROM usuarios WHERE id = ?').get(usuarioId) as { n: string } | undefined)?.n ?? 'Alguém';
-    tempoReal.avisarRoubo(vitima.id, { deId: usuarioId, deNome: nome, valor: resultado.valor });
+    tempoReal.avisarRoubo(vitima.id, { deId: usuarioId, deNome: nome, valor: resultado.valor, ...(resultado.premio ? { premio: true as const } : {}) });
     return { estado: tempoReal.estadoLoja(usuarioId), resultado };
   }
 

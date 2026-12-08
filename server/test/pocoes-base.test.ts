@@ -70,7 +70,7 @@ describe('pocoes-e-bonus: base (T1)', () => {
     const c = lerConfig({}).pontos;
     expect(c.precos.pocoes).toEqual({ impulso: 600, grupo: 600, caos: 800, escudo: 500, roubada: 400 });
     expect(c.bonus).toEqual({ transmissaoPct: 50, juntosPct: 50, sequenciaPctDia: 10, sequenciaMaxPct: 50, minutosDia: 10 });
-    expect(c.pocoes).toEqual({ impulsoMilesimos: 3000, grupoMilesimos: 1500, minutos: 120, caosFaixa: 2000, roubadaMax: 500, limiteDiaCaos: 1, limiteDiaRoubada: 1 });
+    expect(c.pocoes).toEqual({ impulsoMilesimos: 3000, grupoMilesimos: 1500, minutos: 120, caosFaixa: 2000, roubadaMin: 200, roubadaMax: 1000, roubadaPremio: 6000, roubadaPremioPorMil: 1, limiteDiaCaos: 1, limiteDiaRoubada: 1 });
     const outra = lerConfig({
       PRECO_POCAO_IMPULSO: '601',
       PRECO_POCAO_GRUPO: '602',
@@ -86,13 +86,16 @@ describe('pocoes-e-bonus: base (T1)', () => {
       POCAO_GRUPO_MILESIMOS: '1200',
       POCAO_MINUTOS: '60',
       POCAO_CAOS_FAIXA: '3000',
+      POCAO_ROUBADA_MIN: '100',
       POCAO_ROUBADA_MAX: '300',
+      POCAO_ROUBADA_PREMIO: '2000',
+      POCAO_ROUBADA_PREMIO_POR_MIL: '10',
       LIMITE_DIA_CAOS: '2',
       LIMITE_DIA_ROUBADA: '3',
     }).pontos;
     expect(outra.precos.pocoes).toEqual({ impulso: 601, grupo: 602, caos: 1000, escudo: 501, roubada: 401 });
     expect(outra.bonus).toEqual({ transmissaoPct: 40, juntosPct: 30, sequenciaPctDia: 5, sequenciaMaxPct: 25, minutosDia: 15 });
-    expect(outra.pocoes).toEqual({ impulsoMilesimos: 2500, grupoMilesimos: 1200, minutos: 60, caosFaixa: 3000, roubadaMax: 300, limiteDiaCaos: 2, limiteDiaRoubada: 3 });
+    expect(outra.pocoes).toEqual({ impulsoMilesimos: 2500, grupoMilesimos: 1200, minutos: 60, caosFaixa: 3000, roubadaMin: 100, roubadaMax: 300, roubadaPremio: 2000, roubadaPremioPorMil: 10, limiteDiaCaos: 2, limiteDiaRoubada: 3 });
     expect(() => lerConfig({ PRECO_POCAO_CAOS: '0' })).toThrow();
     expect(() => lerConfig({ POCAO_IMPULSO_MILESIMOS: '999' })).toThrow();
     expect(() => lerConfig({ BONUS_TRANSMISSAO_PCT: '1001' })).toThrow();

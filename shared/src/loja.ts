@@ -136,6 +136,8 @@ export interface ResultadoPocaoDto {
   valor: number;
   escudoProtegeu?: true;
   vitima?: { id: number; nome: string };
+  /** larapio-premio-raro (RN-6): saiu o prêmio raro do roubo e algum ponto foi levado. Ausente = roubo comum (ou servidor antigo). */
+  premio?: true;
 }
 
 /** Resposta de POST /api/loja/pocao. */
