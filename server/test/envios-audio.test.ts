@@ -175,8 +175,9 @@ describe('envios: avisos em tempo real', () => {
     expect((await abrir(ana)).ola.avisosEnvios).toEqual([]);
   });
 
-  it('contador: só o administrador recebe; sobe com o envio e desce com a decisão', async () => {
+  it('contador: só o dono recebe, nem outro administrador; sobe com o envio e desce com a decisão', async () => {
     const { dono, ana, pedir, decidir } = await preparar();
+    app!.banco.prepare("UPDATE membros SET cargo = 'admin' WHERE comunidade_id = 1 AND usuario_id = ?").run(ana.usuario.id);
     const d = await abrir(dono);
     const a = await abrir(ana);
     expect(d.ola.enviosPendentes).toBe(0);

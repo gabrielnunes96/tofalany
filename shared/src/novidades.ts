@@ -9,6 +9,9 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.25.1': {
+    itens: [{ titulo: 'Administradores também relatam', texto: 'quem é administrador agora manda bugs e sugestões como todo mundo. Só o dono do servidor decide.' }],
+  },
   '0.25.0': {
     itens: [
       { titulo: 'Achou um bug?', texto: 'no menu da engrenagem, abra "Relatar bug ou sugerir" e conte o que aconteceu. Se for confirmado, você ganha pontos.' },

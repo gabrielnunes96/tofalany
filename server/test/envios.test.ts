@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { lerConfig } from '../src/config.js';
 import type { FastifyInstance } from 'fastify';
 import type { EnvioAdminDto, EnvioDto, MeusEnviosDto, MovimentoDto } from '@tofalando/shared';
 import { listarAuditoria } from '../src/dominio/auditoria.js';
@@ -127,6 +128,38 @@ describe('envios: bugs e melhorias', () => {
     expect(await saldo(ana)).toBe(0);
     expect((await decidir(dono, id, { decisao: 'aprovar' })).statusCode).toBe(200);
     expect((await app!.inject({ method: 'GET', url: '/api/envios' })).statusCode).toBe(401);
+  });
+
+  it('só o dono decide: outro administrador do principal manda envios, mas não lista nem decide; o dono não manda', async () => {
+    const { dono, ana, pedir, relatar, decidir, saldo } = await preparar();
+    expect((await pedir(dono, 'PATCH' as 'POST', `/api/admin/usuarios/${ana.usuario.id}/cargo`, { cargo: 'admin' })).statusCode).toBe(200);
+    const r = await relatar(ana, 'bug');
+    expect(r.statusCode).toBe(201);
+    const { id } = r.json() as EnvioDto;
+    expect((await relatar(ana, 'melhoria')).statusCode).toBe(201);
+    expect((await pedir(ana, 'GET', '/api/admin/envios')).statusCode).toBe(403);
+    expect((await decidir(ana, id, { decisao: 'aprovar' })).statusCode).toBe(403);
+    for (const tipo of ['bug', 'melhoria']) expect((await relatar(dono, tipo)).statusCode).toBe(403);
+    expect((await decidir(dono, id, { decisao: 'aprovar' })).statusCode).toBe(200);
+    expect(await saldo(ana)).toBe(850);
+  });
+
+  it('DONOS: vale a lista do servidor (mais de um, sem diferenciar maiúsculas), com qualquer cargo; quem ficou fora manda', async () => {
+    const { dono, ana, beto, pedir, relatar, decidir } = await preparar({ DONOS: 'Ana, beto' });
+    const ids: number[] = [];
+    for (let i = 0; i < 2; i++) ids.push(((await relatar(dono, 'bug')).json() as EnvioDto).id);
+    expect((await decidir(dono, ids[0]!, { decisao: 'aprovar' })).statusCode).toBe(403);
+    expect((await relatar(ana, 'bug')).statusCode).toBe(403);
+    expect((await pedir(ana, 'GET', '/api/admin/envios')).statusCode).toBe(200);
+    expect((await decidir(ana, ids[0]!, { decisao: 'aprovar' })).statusCode).toBe(200);
+    expect((await decidir(beto, ids[1]!, { decisao: 'negar' })).statusCode).toBe(200);
+  });
+
+  it('DONOS com nome sem conta não passa a decisão a outra pessoa; nome inválido impede a subida', async () => {
+    const { dono, ana, relatar, decidir } = await preparar({ DONOS: 'ninguem' });
+    const { id } = (await relatar(ana, 'bug')).json() as EnvioDto;
+    expect((await decidir(dono, id, { decisao: 'aprovar' })).statusCode).toBe(403);
+    expect(() => lerConfig({ DONOS: 'joão' })).toThrow(/DONOS/);
   });
 
   it('RF-3: o administrador vê os pendentes primeiro, com autor, versão e sistema, e pagina os outros', async () => {

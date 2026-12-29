@@ -74,6 +74,21 @@ export function ehAdminDaInstalacao(banco: Banco, usuarioId: number): boolean {
 }
 
 /**
+ * Quem decide os envios (relatar-bugs-e-melhorias): as contas de DONOS, com qualquer cargo. Sem DONOS, o administrador mais
+ * antigo do principal (a primeira conta criada já nasce administradora). Nome sem conta não vale para ninguém.
+ */
+export function donosDaInstalacao(banco: Banco, donos: string[]): number[] {
+  if (donos.length > 0) {
+    const buscar = banco.prepare('SELECT id FROM usuarios WHERE usuario_norm = ? AND removido_em IS NULL');
+    return donos.flatMap((d) => (buscar.get(d) as { id: number } | undefined)?.id ?? []);
+  }
+  const r = banco
+    .prepare("SELECT MIN(m.usuario_id) AS id FROM membros m JOIN usuarios u ON u.id = m.usuario_id WHERE m.comunidade_id = ? AND m.cargo = 'admin' AND u.removido_em IS NULL")
+    .get(COMUNIDADE_PRINCIPAL) as { id: number | null };
+  return r.id === null ? [] : [r.id];
+}
+
+/**
  * Participação no servidor. Ser administrador do principal não põe ninguém nos outros servidores: cada um participa
  * só dos que criou ou em que entrou por convite.
  */

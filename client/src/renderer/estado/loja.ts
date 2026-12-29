@@ -104,7 +104,7 @@ interface Loja {
   avisosEnvios: AvisoEnvioDto[];
   receberAvisoEnvio(aviso: AvisoEnvioDto): void;
   fecharAvisoEnvio(id: number): void;
-  /** relatar-bugs-e-melhorias: envios à espera de decisão (null = não sou o administrador da instalação, ou servidor antigo). */
+  /** relatar-bugs-e-melhorias: envios à espera de decisão (null = não sou o dono da instalação, ou servidor antigo). */
   enviosPendentes: number | null;
   definirEnviosPendentes(total: number): void;
   definirVoz(estados: VozEstadoDto[]): void;

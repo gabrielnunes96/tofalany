@@ -31,7 +31,7 @@ import { buscarPorId, listarMembros, paraDto } from '../dominio/usuarios.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
 import { audiosDaConta } from '../dominio/audios-loja.js';
 import { avisosDe, totalPendentes } from '../dominio/envios.js';
-import { conviteDa, donoDa, existeComunidade, idsDosMembros, membroDe, membroNaComunidade, nomeComunidade, iconeComunidade, afkDa, ehAdminDaInstalacao, ehSalaAfk } from '../dominio/comunidades.js';
+import { conviteDa, donoDa, existeComunidade, idsDosMembros, membroDe, membroNaComunidade, nomeComunidade, iconeComunidade, afkDa, donosDaInstalacao, ehSalaAfk } from '../dominio/comunidades.js';
 import { baseDoServidor, montarLinkConvite } from '../dominio/convite.js';
 import { listarCanais } from '../dominio/canais.js';
 import { listarDmsNaComunidade } from '../dominio/dms.js';
@@ -113,7 +113,7 @@ export interface TempoReal {
   avisarAudiosLoja(): void;
   /** relatar-bugs-e-melhorias (RN-6): a decisão vai para todas as conexões do autor; desconectado, recebe no próximo ola. */
   avisarEnvioDecidido(usuarioId: number, envioId: number): void;
-  /** relatar-bugs-e-melhorias: o contador de pendentes, só para o administrador da instalação. */
+  /** relatar-bugs-e-melhorias: o contador de pendentes, só para quem decide (DONOS). */
   avisarEnviosPendentes(): void;
 }
 
@@ -446,7 +446,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true, pocoes: true, envios: true },
       regrasBonus,
       avisosEnvios: avisosDe(banco, eu.id),
-      ...(ehAdminDaInstalacao(banco, eu.id) ? { enviosPendentes: totalPendentes(banco) } : {}),
+      ...(donosDaInstalacao(banco, config.donos).includes(eu.id) ? { enviosPendentes: totalPendentes(banco) } : {}),
     };
     registrarEventosCanais(io, socket, banco, armazem, voz, (e) => app.log.error(e));
     voz.registrar(socket);
@@ -560,10 +560,7 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
     },
     avisarEnviosPendentes() {
       const total = totalPendentes(banco);
-      for (const s of io.sockets.sockets.values()) {
-        const u = (s.data as { usuarioId?: number }).usuarioId;
-        if (u !== undefined && ehAdminDaInstalacao(banco, u)) s.emit('envios:pendentes', total);
-      }
+      for (const dono of donosDaInstalacao(banco, config.donos)) io.to(salaUsuario(dono)).emit('envios:pendentes', total);
     },
     estadoLoja: (usuarioId) => estadoDe(usuarioId),
     avisarRoubo(vitimaId, roubo) {
