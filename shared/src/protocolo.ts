@@ -281,6 +281,8 @@ export type CodigoErro =
   | 'item_ja_comprado'
   | 'tudo_liberado'
   | 'limite_diario'
+  | 'limite_pendentes'
+  | 'ja_decidido'
   | 'escudo_guardado'
   | 'sem_vitima'
   | 'codigo_2fa_necessario'

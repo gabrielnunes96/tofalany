@@ -121,6 +121,17 @@ export function creditar(banco: Banco, usuarioId: number, pontos: number, movime
   })();
 }
 
+/** relatar-bugs-e-melhorias (D-2): credita uma recompensa com linha própria no extrato. Chamar dentro de uma transação. */
+export function creditarRecompensa(banco: Banco, usuarioId: number, motivo: 'bug' | 'melhoria', pontos: number, agora: number = Date.now()): void {
+  if (pontos <= 0) return;
+  banco
+    .prepare('INSERT INTO pontos_saldos (usuario_id, saldo, atualizado_em) VALUES (?, ?, ?) ON CONFLICT(usuario_id) DO UPDATE SET saldo = saldo + excluded.saldo, atualizado_em = excluded.atualizado_em')
+    .run(usuarioId, pontos, agora);
+  banco
+    .prepare("INSERT INTO pontos_movimentos (usuario_id, tipo, item, valor, criado_em, atualizado_em) VALUES (?, 'ganho', ?, ?, ?, ?)")
+    .run(usuarioId, `recompensa:${motivo}`, pontos, agora, agora);
+}
+
 /** Soma `pontos` à linha de ganho da sessão (RF-9) ou abre outra; chamada dentro da transação do crédito. */
 function linhaDeGanho(banco: Banco, usuarioId: number, pontos: number, movimentoId: number | null, agora: number): number {
   if (movimentoId !== null) {

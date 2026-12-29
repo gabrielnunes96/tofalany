@@ -1,0 +1,26 @@
+<h3>Origem</h3>
+<p>Demanda relatar-bugs-e-melhorias, T1: envio e decisão de bugs e melhorias no servidor (CA-1 a CA-4, CA-7 a CA-12).</p>
+
+<h3>Implementação (29/12/2026, commit pendente)</h3>
+<ul>
+  <li><b>shared/envios.ts:</b> contratos, tamanhos e validação do texto e da mensagem.</li>
+  <li><b>Migração 028:</b> tabela <code>envios</code>.</li>
+  <li><b>dominio/envios.ts e routes/envios.ts:</b> enviar, listar, marcar como visto, listar para o administrador e decidir. A decisão só vale com o envio ainda pendente, na mesma transação do crédito.</li>
+  <li><b>dominio/loja.ts:</b> <code>creditarRecompensa</code>, com linha própria no extrato (<code>ganho</code> com item).</li>
+  <li><b>config.ts e exemplo.env:</b> recompensas (800 e 50) e limites (3 melhorias por dia, 5 bugs em análise, 2 áudios pendentes).</li>
+  <li><b>Auditoria:</b> <code>envio_aprovado</code> e <code>envio_negado</code>. Remover a conta apaga os envios dela.</li>
+</ul>
+
+<h3>Testes</h3>
+<p><code>server/test/envios.test.ts</code>: 12 testes. Suíte completa: 1265 passando.</p>
+
+<h3>Revisão</h3>
+<p>Feita pelo próprio assistente, sem revisor separado: autorização, pagamento único, limites e tamanhos conferidos. Sem pendências conhecidas.</p>
+
+<h3>Validação (local, 29/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Comando</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build</td><td>ok</td><td></td></tr>
+  <tr><td>npm test</td><td>ok</td><td>1265 testes</td></tr>
+  <tr><td>npm run lint</td><td>ok</td><td></td></tr>
+</table>

@@ -6,3 +6,4 @@ export * from './atalhos.js';
 export * from './organizar.js';
 export * from './novidades.js';
 export * from './loja.js';
+export * from './envios.js';

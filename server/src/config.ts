@@ -83,6 +83,8 @@ export interface Config {
       limiteDiaRoubada: number;
     };
   };
+  /** relatar-bugs-e-melhorias (RN-9): recompensas em pontos e limites por conta. */
+  envios: { recompensaBug: number; recompensaMelhoria: number; limiteDiaMelhorias: number; limiteBugsEmAnalise: number; limiteAudiosPendentes: number };
   /**
    * Busca de GIF (Klipy). Sem KLIPY_API_KEY, desligada. KLIPY_URL só existe para os testes (Klipy falsa):
    * com ela, o host dela também vale para a mídia e http é aceito.
@@ -194,6 +196,13 @@ export function lerConfig(ambiente: Ambiente = process.env): Config {
       },
       minutoMs: inteiro('PONTOS_MINUTO_MS', ambiente.PONTOS_MINUTO_MS, 60_000, 50),
       tiqueMs: inteiro('PONTOS_TIQUE_MS', ambiente.PONTOS_TIQUE_MS, 15_000, 20),
+    },
+    envios: {
+      recompensaBug: inteiro('RECOMPENSA_BUG', ambiente.RECOMPENSA_BUG, 800, 0, 100_000),
+      recompensaMelhoria: inteiro('RECOMPENSA_MELHORIA', ambiente.RECOMPENSA_MELHORIA, 50, 0, 100_000),
+      limiteDiaMelhorias: inteiro('LIMITE_DIA_MELHORIAS', ambiente.LIMITE_DIA_MELHORIAS, 3, 1, 100),
+      limiteBugsEmAnalise: inteiro('LIMITE_BUGS_EM_ANALISE', ambiente.LIMITE_BUGS_EM_ANALISE, 5, 1, 100),
+      limiteAudiosPendentes: inteiro('LIMITE_AUDIOS_PENDENTES', ambiente.LIMITE_AUDIOS_PENDENTES, 2, 1, 100),
     },
   };
 }

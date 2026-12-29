@@ -167,6 +167,7 @@ export interface CatalogoLojaDto {
 /**
  * Uma linha do extrato: ganho (por sessão de voz), compra (valor negativo; poção: item `pocao:<tipo>`), resultado da
  * poção do caos ou roubo (positivo para quem roubou, negativo para a vítima).
+ * relatar-bugs-e-melhorias (D-2): a recompensa é um ganho com item `recompensa:bug` ou `recompensa:melhoria`; o de voz não tem item.
  */
 export interface MovimentoDto {
   id: number;

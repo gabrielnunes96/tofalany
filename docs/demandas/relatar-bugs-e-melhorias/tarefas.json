@@ -1,0 +1,124 @@
+{
+  "demanda": "relatar-bugs-e-melhorias",
+  "titulo": "Relatar bugs, sugerir melhorias e áudios",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Envio e decisão de bugs e melhorias no servidor",
+      "descricao": "shared/envios.ts (DTOs, limites, validação); migração 028; config.envios; dominio/envios.ts e routes/envios.ts (enviar, listar, visto, listar do administrador, decidir); recompensa no extrato como ganho com item; auditoria; limpeza ao remover conta; exemplo.env.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-4",
+        "CA-7",
+        "CA-8",
+        "CA-9",
+        "CA-10",
+        "CA-11",
+        "CA-12"
+      ],
+      "validacao": "vitest de envios, migração e configuração; build e lint",
+      "estado": "andamento",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T2",
+      "titulo": "Áudio sugerido e notificação em tempo real no servidor",
+      "descricao": "POST /api/envios/audio; decidir áudio (aprovar com raridade passa para loja_audios, negar apaga o arquivo); eventos envio:decidido e envios:pendentes; ola com recursos.envios, avisosEnvios e enviosPendentes.",
+      "repo": ".",
+      "stack": "node",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-5",
+        "CA-6",
+        "CA-13",
+        "CA-14",
+        "CA-15",
+        "CA-16",
+        "CA-17"
+      ],
+      "validacao": "vitest de envios de áudio e tempo real; build e lint",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T3",
+      "titulo": "Tela do membro, sugestão na loja e pop-up no app",
+      "descricao": "TelaRelatar (formulário e meus envios); sugerir áudio na TelaLoja; AvisoEnvio com fila; extrato com as recompensas; api e tempo-real do app; opção escondida sem recursos.envios.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-5",
+        "CA-6",
+        "CA-7",
+        "CA-8",
+        "CA-11",
+        "CA-13",
+        "CA-14",
+        "CA-16"
+      ],
+      "validacao": "vitest dos componentes; build e lint",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T4",
+      "titulo": "Tela do administrador e contador no app",
+      "descricao": "TelaEnvios: lista com pendentes primeiro, confirmar, negar, mensagem, ouvir o áudio e escolher a raridade; contador no menu do administrador da instalação.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T3"
+      ],
+      "criterios": [
+        "CA-3",
+        "CA-4",
+        "CA-5",
+        "CA-9",
+        "CA-14",
+        "CA-15"
+      ],
+      "validacao": "vitest da tela; build e lint",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T5",
+      "titulo": "E2E, notas da versão e validação completa",
+      "descricao": "E2E: relatar, confirmar, negar com mensagem, pop-up ao reabrir, sugerir áudio, aprovar e ver à venda. Notas da 0.25.0 sem números. Build, lint, testes e E2E completos; voltar os prints antigos.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T4"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-3",
+        "CA-5",
+        "CA-6",
+        "CA-14"
+      ],
+      "validacao": "npm run build, lint, test e test:e2e verdes",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    }
+  ]
+}
