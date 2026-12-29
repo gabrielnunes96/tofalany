@@ -112,6 +112,9 @@ import { TelaSons } from './TelaSons';
 import { TelaLoja } from './TelaLoja';
 import { TelaToOuvini } from './TelaToOuvini';
 import { TelaAudiosLoja } from './TelaAudiosLoja';
+import { TelaRelatar } from './TelaRelatar';
+import { AvisoEnvio } from '../componentes/AvisoEnvio';
+import { sistemaDoAgente } from '../componentes/situacaoEnvio';
 import { AparelhosConectados } from '../componentes/AparelhosConectados';
 import { useTelaEstreita } from '../servicos/tela-estreita';
 import { TelaConfiguracoes, type SecaoConfig } from './TelaConfiguracoes';
@@ -182,7 +185,13 @@ interface GravacaoAdiada {
 const valesDe = (pontos: LojaEstadoDto | null): QualidadeTela[] =>
   !pontos ? [] : pontos.tudoLiberado ? QUALIDADES_VALE : qualidadesDosVales(pontos.vales, Date.now());
 
-type Vista = 'canal' | 'auditoria' | 'membros' | 'convite' | 'sons' | 'toouvini' | 'audios-loja' | 'servidor' | 'loja';
+/**
+ * relatar-bugs-e-melhorias (RN-6): avisos já fechados nesta execução, por instalação. Outra TelaPrincipal viva (voz noutro
+ * servidor) pode ter recebido o mesmo aviso no ola dela.
+ */
+const avisosFechados = new Set<string>();
+
+type Vista = 'relatar' | 'canal' | 'auditoria' | 'membros' | 'convite' | 'sons' | 'toouvini' | 'audios-loja' | 'servidor' | 'loja';
 
 /** "c:1" → { canalId: 1 }; "d:2" → { dmId: 2 }. */
 const destinoDe = (chave: Chave): Destino => {
@@ -306,6 +315,8 @@ function TelaDoServidor({
       definirAmizades: s.definirAmizades,
       definirPontos: s.definirPontos,
       definirAudiosLoja: s.definirAudiosLoja,
+      receberAvisoEnvio: s.receberAvisoEnvio,
+      fecharAvisoEnvio: s.fecharAvisoEnvio,
       definirPresenca: s.definirPresenca,
       definirFalando: s.definirFalando,
       salvarSom: s.salvarSom,
@@ -412,6 +423,7 @@ function TelaDoServidor({
   /** chat-fixar-e-buscar: o que o servidor oferece e o painel da coluna direita (membros, fixadas ou busca). */
   const recursos = useLoja((s) => s.recursos);
   const regrasBonus = useLoja((s) => s.regrasBonus);
+  const avisosEnvios = useLoja((s) => s.avisosEnvios);
   const [painelDireito, setPainelDireito] = useState<'membros' | 'fixadas' | 'busca'>('membros');
   /** organizar-a-tela (RF-1): largura escolhida das colunas e a largura da área das colunas (para os limites). */
   const [colunas, setColunas] = useState<LarguraColunas>({});
@@ -1269,6 +1281,7 @@ function TelaDoServidor({
       aoLoja: acoes.definirPontos,
       aoRoubado: (p) => setAvisoRoubo((a) => ({ texto: textoRoubado(p), n: (a?.n ?? 0) + 1 })),
       aoAudiosLoja: acoes.definirAudiosLoja,
+      aoEnvioDecidido: acoes.receberAvisoEnvio,
       // audios-na-loja (RF-5): áudio comprado tocado no meu canal; o áudio vem do servidor (posso não ter).
       aoAudioTocado: ({ audio, porUsuarioId, canalVozId }) => {
         if (minhaVozRef.current !== canalVozId) return;
@@ -1523,6 +1536,8 @@ function TelaDoServidor({
   const podeVer = (v: Vista) =>
     v === 'toouvini' || v === 'audios-loja'
       ? ehAdminDaInstalacao
+      : v === 'relatar'
+        ? !!recursos.envios
       : v === 'loja'
         ? pontos !== null
         : v === 'membros'
@@ -1535,6 +1550,9 @@ function TelaDoServidor({
                 ? permissoes.has('gerenciar_sons')
                 : true;
   const vistaAtual: Vista = !podeVer(vista) ? 'canal' : vista;
+  const chaveAvisoEnvio = (id: number) => `${separarComunidade(servidorUrl).base}:${usuario.id}:${id}`;
+  const avisosAbertos = avisosEnvios.filter((a) => !avisosFechados.has(chaveAvisoEnvio(a.id)));
+  const avisoEnvio = avisosAbertos[0];
 
   /** Conversa na tela agora (null em perfil/administração). */
   const chaveAberta: Chave | null =
@@ -2500,6 +2518,11 @@ function TelaDoServidor({
                         Loja
                       </button>
                     )}
+                    {recursos.envios && (
+                      <button type="button" onClick={() => setVista('relatar')}>
+                        Relatar bug ou sugerir
+                      </button>
+                    )}
                     <button type="button" onClick={() => setConfigAberta('novidades')}>
                       Novidades
                     </button>
@@ -2713,6 +2736,14 @@ function TelaDoServidor({
                 ) : vistaAtual === 'audios-loja' ? (
                   // Áudios da loja: da instalação, pelo servidor principal (audios-na-loja, A8).
                   <TelaAudiosLoja api={apiPrincipal as Parameters<typeof TelaAudiosLoja>[0]['api']} servidorUrl={separarComunidade(servidorUrl).base} aoVoltar={voltar} />
+                ) : vistaAtual === 'relatar' ? (
+                  <TelaRelatar
+                    api={api as Parameters<typeof TelaRelatar>[0]['api']}
+                    versaoApp={ponte().versao}
+                    sistema={sistemaDoAgente(navigator.userAgent)}
+                    atualizacao={avisosEnvios.length}
+                    aoVoltar={voltar}
+                  />
                 ) : vistaAtual === 'loja' && pontos ? (
                   <TelaLoja
                     estado={pontos}
@@ -2723,6 +2754,8 @@ function TelaDoServidor({
                     aoComprar={acoes.definirPontos}
                     aoVoltar={voltar}
                     comPocoes={!!recursos.pocoes}
+                    comEnvios={!!recursos.envios}
+                    atualizacaoEnvios={avisosEnvios.length}
                     regrasBonus={regrasBonus}
                   />
                 ) : vistaAtual === 'sons' ? (
@@ -2845,6 +2878,19 @@ function TelaDoServidor({
               />
             )}
 
+            {!oculta && avisoEnvio && (
+              <AvisoEnvio
+                key={avisoEnvio.id}
+                aviso={avisoEnvio}
+                restantes={avisosAbertos.length - 1}
+                aoFechar={() => {
+                  avisosFechados.add(chaveAvisoEnvio(avisoEnvio.id));
+                  acoes.fecharAvisoEnvio(avisoEnvio.id);
+                  // Sem rede, o aviso só volta na próxima entrada.
+                  void api.marcarEnvioVisto?.(avisoEnvio.id).catch(() => undefined);
+                }}
+              />
+            )}
             {seletorTela && (
               <SeletorTela
                 listar={ponte().captura?.fontes ?? (async () => [])}

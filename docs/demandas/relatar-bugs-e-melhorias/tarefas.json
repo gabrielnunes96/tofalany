@@ -46,9 +46,9 @@
         "CA-17"
       ],
       "validacao": "vitest de envios de áudio e tempo real; build e lint",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "5abfdd9"
     },
     {
       "id": "T3",
@@ -73,7 +73,7 @@
         "CA-16"
       ],
       "validacao": "vitest dos componentes; build e lint",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },

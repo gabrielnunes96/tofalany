@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda relatar-bugs-e-melhorias, T3: tela do membro, sugestão na loja e pop-up no app (CA-1 a CA-3, CA-5 a CA-8, CA-11, CA-13, CA-14, CA-16).</p>
+
+<h3>Implementação (29/12/2026)</h3>
+<ul>
+  <li><b>TelaRelatar:</b> bug ou melhoria, pontos e restantes do dia, e a lista do que a pessoa mandou. Entrada pelo menu da engrenagem.</li>
+  <li><b>SugerirAudio (na loja):</b> envio e situação dos áudios. Não aparece para o administrador da instalação, que cadastra direto.</li>
+  <li><b>AvisoEnvio:</b> pop-up da decisão, um por vez. O foco vai para a janela, para um Enter no meio da digitação não fechá-la.</li>
+  <li><b>Extrato:</b> "Bug confirmado" e "Melhoria sugerida".</li>
+  <li>Sem <code>recursos.envios</code> (servidor antigo), nada disso aparece.</li>
+</ul>
+
+<h3>Testes</h3>
+<p><code>TelaRelatar.test.tsx</code> (5) e <code>envios.test.tsx</code> (6).</p>
+
+<h3>Revisão</h3>
+<p>Feita pelo próprio assistente, sem revisor separado. A conferência visual fica para a T5.</p>
+
+<h3>Validação (local, 29/12/2026)</h3>
+<p>Build do app, lint e suíte completa (1286 testes) verdes.</p>

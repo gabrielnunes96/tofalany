@@ -20,6 +20,7 @@ import type {
   AtividadeDto,
   LojaEstadoDto,
   AudioLojaDto,
+  AvisoEnvioDto,
   ReacaoDto,
   RespostaDto,
   RegrasBonusDto,
@@ -99,6 +100,10 @@ interface Loja {
   /** audios-na-loja: áudios da conta para o "Meus sons" (o administrador da instalação tem todos). */
   audiosLoja: AudioLojaDto[];
   definirAudiosLoja(audios: AudioLojaDto[]): void;
+  /** relatar-bugs-e-melhorias (RN-6): decisões que ainda não vi, da mais antiga para a mais nova. */
+  avisosEnvios: AvisoEnvioDto[];
+  receberAvisoEnvio(aviso: AvisoEnvioDto): void;
+  fecharAvisoEnvio(id: number): void;
   definirVoz(estados: VozEstadoDto[]): void;
   definirFalando(ids: number[]): void;
   definirSons(sons: SomDto[]): void;
@@ -209,6 +214,7 @@ const inicial = {
   amizades: [] as AmizadeDto[],
   pontos: null as LojaEstadoDto | null,
   audiosLoja: [] as AudioLojaDto[],
+  avisosEnvios: [] as AvisoEnvioDto[],
   conhecidos: [] as UsuarioDto[],
   falando: [] as number[],
 };
@@ -245,6 +251,8 @@ export const criarLoja = () =>
     definirAmizades: (amizades, conhecidos) => set((s) => ({ amizades, conhecidos: conhecidos ?? s.conhecidos })),
     definirPontos: (pontos) => set({ pontos }),
     definirAudiosLoja: (audiosLoja) => set({ audiosLoja }),
+    receberAvisoEnvio: (aviso) => set((s) => ({ avisosEnvios: [...s.avisosEnvios.filter((a) => a.id !== aviso.id), aviso] })),
+    fecharAvisoEnvio: (id) => set((s) => ({ avisosEnvios: s.avisosEnvios.filter((a) => a.id !== id) })),
     definirMusica: (estado) =>
       set((s) => ({
         musica: [...s.musica.filter((x) => x.canalVozId !== estado.canalVozId), ...(estado.tocando || estado.fila.length || estado.conectado ? [estado] : [])],
@@ -289,6 +297,7 @@ export const criarLoja = () =>
       atividades,
       loja,
       audiosLoja,
+      avisosEnvios,
       recursos,
       regrasBonus,
     }) =>
@@ -315,6 +324,7 @@ export const criarLoja = () =>
           conhecidos: conhecidos ?? [],
           pontos: loja ?? null,
           audiosLoja: audiosLoja ?? [],
+          avisosEnvios: avisosEnvios ?? [],
           recursos: recursos ?? {},
           regrasBonus: regrasBonus ?? null,
           fixadas: {},
