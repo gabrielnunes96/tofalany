@@ -169,7 +169,7 @@ export async function construirApp(config: Config): Promise<FastifyInstance> {
   registrarRotasAnexos(app, banco, armazem);
   registrarRotasSons(app, banco, armazem, tempoReal);
   registrarRotasAudiosLoja(app, banco, armazem, tempoReal);
-  registrarRotasEnvios(app, banco, config, tempoReal);
+  registrarRotasEnvios(app, banco, config, armazem, tempoReal);
   await registrarRotasLivekit(app, banco, config, tempoReal.voz, (u, c, f) => tempoReal.conferirFaixaTela(u, c, f));
   registrarRotasConvite(
     app,

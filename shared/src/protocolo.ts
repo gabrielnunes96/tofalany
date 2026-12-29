@@ -1,5 +1,6 @@
 import { ATALHOS_PADRAO, type Atalhos, type AtalhosSons } from './atalhos.js';
 import type { LarguraColunas, PastaServidores } from './organizar.js';
+import type { AvisoEnvioDto } from './envios.js';
 import type { AudioLojaDto, LojaEstadoDto, RegrasBonusDto } from './loja.js';
 /** Tempo máximo do teste de conexão com o servidor (RF-1). */
 export const TEMPO_TESTE_SERVIDOR_MS = 5000;
@@ -807,9 +808,13 @@ export interface OlaPayload {
   /** audios-na-loja: áudios da conta para o "Meus sons" (administrador da instalação: todos). */
   audiosLoja?: AudioLojaDto[];
   /** O que este servidor oferece além do básico (servidor antigo não manda; sem ele, o app esconde o recurso). */
-  recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean; reordenarCanais?: boolean; pocoes?: boolean };
+  recursos?: { fixar?: boolean; busca?: boolean; push?: boolean; chamar?: boolean; chamadoV2?: boolean; reordenarCanais?: boolean; pocoes?: boolean; envios?: boolean };
   /** explicar-bonus: números dos bônus deste servidor (o servidor novo manda sempre; ausente = servidor antigo, texto sem números). */
   regrasBonus?: RegrasBonusDto;
+  /** relatar-bugs-e-melhorias (RN-6): decisões que a conta ainda não viu, da mais antiga para a mais nova (servidor antigo não manda). */
+  avisosEnvios?: AvisoEnvioDto[];
+  /** relatar-bugs-e-melhorias: envios à espera de decisão; só vai para o administrador da instalação. */
+  enviosPendentes?: number;
 }
 
 /** Eventos servidor → cliente. */
@@ -820,6 +825,10 @@ export interface EventosServidor {
   /** pocoes-e-bonus (RN-18): alguém do canal roubou pontos desta conta. */
   /** larapio-premio-raro (RN-6): `premio` quando foi o prêmio raro (ausente = roubo comum ou servidor antigo). */
   'pontos:roubado': (payload: { deId: number; deNome: string; valor: number; premio?: true }) => void;
+  /** relatar-bugs-e-melhorias (RN-6): um bug ou áudio desta conta foi decidido. */
+  'envio:decidido': (aviso: AvisoEnvioDto) => void;
+  /** relatar-bugs-e-melhorias: quantos envios esperam decisão (só para o administrador da instalação). */
+  'envios:pendentes': (total: number) => void;
   /** audios-na-loja: a lista do "Meus sons" mudou (compra, cadastro, renomear, raridade). */
   'loja:audios': (audios: AudioLojaDto[]) => void;
   'sessao:revogada': (payload: { motivo: MotivoRevogacao; detalhe?: string | null }) => void;

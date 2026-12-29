@@ -3,19 +3,24 @@ import {
   ENVIO_SISTEMA_MAX,
   ENVIO_VERSAO_MAX,
   validarMensagemEnvio,
+  validarNomeSom,
   validarTextoEnvio,
   type EnvioAdminDto,
   type EnvioDto,
   type MeusEnviosDto,
+  type RaridadeAudio,
 } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
 import type { Config } from '../config.js';
 import { ErroHttp } from '../erros.js';
 import { exigirAdmin, exigirPrincipal, exigirSessao } from '../auth/sessao-http.js';
 import { criarLimitador } from '../auth/limitador.js';
+import type { Armazem } from '../arquivos/armazem.js';
 import type { TempoReal } from '../realtime/tempo-real.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
-import { decidir, enviar, enviosDe, enviosParaAdmin, marcarVisto, melhoriasHoje } from '../dominio/envios.js';
+import { conferirAudio } from '../dominio/sons.js';
+import { conferirVagaAudio, decidir, enviar, enviarAudio, enviosDe, enviosParaAdmin, marcarVisto, melhoriasHoje } from '../dominio/envios.js';
+import { lerFormulario } from './sons.js';
 
 const paramId = { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } } as const;
 const corpoEnvio = {
@@ -33,7 +38,7 @@ const corpoDecisao = {
   type: 'object',
   required: ['decisao'],
   additionalProperties: false,
-  properties: { decisao: { type: 'string', enum: ['aprovar', 'negar'] }, mensagem: { type: 'string' } },
+  properties: { decisao: { type: 'string', enum: ['aprovar', 'negar'] }, mensagem: { type: 'string' }, raridade: { type: 'string', enum: ['comum', 'raro', 'epico', 'lendario'] } },
 } as const;
 const consultaAdmin = {
   type: 'object',
@@ -42,7 +47,7 @@ const consultaAdmin = {
 } as const;
 
 /** relatar-bugs-e-melhorias: envios da conta (valem em qualquer servidor) e a decisão do administrador da instalação. */
-export function registrarRotasEnvios(app: FastifyInstance, banco: Banco, config: Config, tempoReal: TempoReal): void {
+export function registrarRotasEnvios(app: FastifyInstance, banco: Banco, config: Config, armazem: Armazem, tempoReal: TempoReal): void {
   const daConta = exigirSessao(banco, { daConta: true });
   const soAdminDaInstalacao = [exigirSessao(banco), exigirAdmin(banco), exigirPrincipal()];
   const limiteEnvios = criarLimitador(10, 60_000);
@@ -67,6 +72,31 @@ export function registrarRotasEnvios(app: FastifyInstance, banco: Banco, config:
     const envio = enviar(banco, req.usuarioId!, { tipo: corpo.tipo, texto: texto.valor, versaoApp: corpo.versaoApp?.trim() || null, sistema: corpo.sistema?.trim() || null }, cfg);
     req.log.info({ usuarioId: req.usuarioId!, envioId: envio.id, tipo: envio.tipo, pontos: envio.pontos }, 'envio recebido');
     if (envio.pontos > 0) tempoReal.avisarLoja(req.usuarioId!);
+    if (envio.situacao === 'pendente') tempoReal.avisarEnviosPendentes();
+    reply.code(201);
+    return envio;
+  });
+
+  // RN-11: o áudio sugerido fica fora da loja; a URL só vai para o autor e para o administrador.
+  app.post('/api/envios/audio', { preHandler: daConta }, async (req, reply): Promise<EnvioDto> => {
+    const usuarioId = req.usuarioId!;
+    conferirRitmo(usuarioId);
+    conferirVagaAudio(banco, usuarioId, cfg);
+    const { campos, dados } = await lerFormulario(req);
+    const nome = validarNomeSom(campos.nome ?? '');
+    if (!nome.ok) throw new ErroHttp(400, 'dados_invalidos', nome.erro);
+    if (!dados) throw new ErroHttp(400, 'dados_invalidos', 'Envie o arquivo de áudio.');
+    const { ext, duracaoMs } = await conferirAudio(dados);
+    const arquivo = armazem.gravar(dados, ext);
+    let envio: EnvioDto;
+    try {
+      envio = enviarAudio(banco, usuarioId, { nome: nome.valor, arquivo, duracaoMs }, cfg);
+    } catch (erro) {
+      armazem.apagar(arquivo);
+      throw erro;
+    }
+    req.log.info({ usuarioId, envioId: envio.id, tipo: 'audio' }, 'envio recebido');
+    tempoReal.avisarEnviosPendentes();
     reply.code(201);
     return envio;
   });
@@ -82,21 +112,29 @@ export function registrarRotasEnvios(app: FastifyInstance, banco: Banco, config:
 
   app.post('/api/admin/envios/:id/decidir', { preHandler: soAdminDaInstalacao, schema: { params: paramId, body: corpoDecisao } }, async (req): Promise<EnvioAdminDto> => {
     const { id } = req.params as { id: number };
-    const corpo = req.body as { decisao: 'aprovar' | 'negar'; mensagem?: string };
+    const corpo = req.body as { decisao: 'aprovar' | 'negar'; mensagem?: string; raridade?: RaridadeAudio };
     const mensagem = validarMensagemEnvio(corpo.mensagem ?? '');
     if (!mensagem.ok) throw new ErroHttp(400, 'dados_invalidos', mensagem.erro);
-    const { envio } = banco.transaction(() => {
-      const r = decidir(banco, id, req.usuarioId!, { aprovar: corpo.decisao === 'aprovar', mensagem: mensagem.valor }, cfg);
+    const { envio, apagar } = banco.transaction(() => {
+      const r = decidir(banco, id, req.usuarioId!, { aprovar: corpo.decisao === 'aprovar', mensagem: mensagem.valor, raridade: corpo.raridade }, cfg);
       registrarAuditoria(banco, {
         tipo: corpo.decisao === 'aprovar' ? 'envio_aprovado' : 'envio_negado',
         atorId: req.usuarioId!,
         alvoUsuarioId: r.envio.autor.id,
-        detalhes: { envio: r.envio.tipo, ...(r.envio.pontos > 0 ? { pontos: r.envio.pontos } : {}) },
+        detalhes: {
+          envio: r.envio.tipo,
+          ...(r.envio.pontos > 0 ? { pontos: r.envio.pontos } : {}),
+          ...(r.envio.tipo === 'audio' ? { audio: r.envio.texto, ...(corpo.decisao === 'aprovar' ? { raridade: corpo.raridade! } : {}) } : {}),
+        },
       });
       return r;
     })();
+    if (apagar) armazem.apagar(apagar);
     req.log.info({ adminId: req.usuarioId!, envioId: id, tipo: envio.tipo, situacao: envio.situacao, pontos: envio.pontos }, 'envio decidido');
     if (envio.pontos > 0) tempoReal.avisarLoja(envio.autor.id);
+    if (envio.tipo === 'audio' && envio.situacao === 'aprovado') tempoReal.avisarAudiosLoja();
+    tempoReal.avisarEnvioDecidido(envio.autor.id, id);
+    tempoReal.avisarEnviosPendentes();
     return envio;
   });
 }

@@ -23,9 +23,9 @@
         "CA-12"
       ],
       "validacao": "vitest de envios, migração e configuração; build e lint",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "7f7d78f"
     },
     {
       "id": "T2",
@@ -46,7 +46,7 @@
         "CA-17"
       ],
       "validacao": "vitest de envios de áudio e tempo real; build e lint",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },

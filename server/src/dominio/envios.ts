@@ -2,10 +2,11 @@
  * Envios dos membros (docs/demandas/relatar-bugs-e-melhorias): bugs, melhorias e áudios sugeridos numa tabela só (D-1).
  * O crédito e a mudança de situação ficam sempre na mesma transação, então ninguém recebe duas vezes.
  */
-import type { EnvioAdminDto, EnvioDto, SituacaoEnvio, TipoEnvio } from '@tofalando/shared';
+import type { AvisoEnvioDto, EnvioAdminDto, EnvioDto, RaridadeAudio, SituacaoEnvio, TipoEnvio } from '@tofalando/shared';
 import type { Banco } from '../db/banco.js';
 import type { Config } from '../config.js';
 import { ErroHttp } from '../erros.js';
+import { inserirAudio } from './audios-loja.js';
 import { diaDe } from './dia.js';
 import { creditarRecompensa } from './loja.js';
 
@@ -76,6 +77,35 @@ export function enviar(banco: Banco, usuarioId: number, novo: NovoEnvio, cfg: Co
     .immediate();
 }
 
+/** RN-14: conferido antes de ler o arquivo e de novo na transação. */
+export function conferirVagaAudio(banco: Banco, usuarioId: number, cfg: Config['envios']): void {
+  if (pendentesDe(banco, usuarioId, 'audio') >= cfg.limiteAudiosPendentes) {
+    throw new ErroHttp(409, 'limite_pendentes', `Você já tem ${cfg.limiteAudiosPendentes} ${cfg.limiteAudiosPendentes === 1 ? 'áudio esperando' : 'áudios esperando'} aprovação.`);
+  }
+}
+
+/** RN-11: áudio sugerido, fora da loja até a aprovação. O arquivo já foi conferido e gravado. */
+export function enviarAudio(banco: Banco, usuarioId: number, a: { nome: string; arquivo: string; duracaoMs: number }, cfg: Config['envios'], agora: number = Date.now()): EnvioDto {
+  return banco
+    .transaction(() => {
+      conferirVagaAudio(banco, usuarioId, cfg);
+      const r = banco
+        .prepare("INSERT INTO envios (usuario_id, tipo, texto, arquivo, duracao_ms, situacao, criado_em) VALUES (?, 'audio', ?, ?, ?, 'pendente', ?)")
+        .run(usuarioId, a.nome, a.arquivo, a.duracaoMs, agora);
+      return paraDto(buscar(banco, Number(r.lastInsertRowid))!);
+    })
+    .immediate();
+}
+
+/** Quantos envios esperam decisão (contador do administrador). */
+export const totalPendentes = (banco: Banco): number => (banco.prepare("SELECT COUNT(*) AS n FROM envios WHERE situacao = 'pendente'").get() as { n: number }).n;
+
+/** RN-6: decisões que a conta ainda não viu, da mais antiga para a mais nova. */
+export const avisosDe = (banco: Banco, usuarioId: number): AvisoEnvioDto[] =>
+  banco
+    .prepare("SELECT id, tipo, situacao, texto, pontos, mensagem FROM envios WHERE usuario_id = ? AND situacao IN ('aprovado', 'negado') AND visto_em IS NULL ORDER BY decidido_em, id")
+    .all(usuarioId) as AvisoEnvioDto[];
+
 /** RF-2: os últimos envios da conta, do mais novo para o mais antigo. */
 export const enviosDe = (banco: Banco, usuarioId: number): EnvioDto[] =>
   (banco.prepare('SELECT * FROM envios WHERE usuario_id = ? ORDER BY id DESC LIMIT 100').all(usuarioId) as LinhaEnvio[]).map(paraDto);
@@ -93,22 +123,31 @@ export function enviosParaAdmin(banco: Banco, opcoes: { antes?: number; limite?:
 export interface Decisao {
   aprovar: boolean;
   mensagem: string | null;
+  /** Obrigatória ao aprovar um áudio (RN-12). */
+  raridade?: RaridadeAudio;
 }
 
-/** RN-3 a RN-5: decide uma vez só; a condição no UPDATE impede pagar duas vezes. */
-export function decidir(banco: Banco, id: number, adminId: number, d: Decisao, cfg: Config['envios'], agora: number = Date.now()): { envio: EnvioAdminDto } {
+/**
+ * RN-3 a RN-5: decide uma vez só; a condição no UPDATE impede pagar duas vezes. Áudio aprovado passa para a loja (com ela
+ * cheia, a transação desfaz e ele continua pendente); negado, devolve em `apagar` o arquivo a apagar depois do commit.
+ */
+export function decidir(banco: Banco, id: number, adminId: number, d: Decisao, cfg: Config['envios'], agora: number = Date.now()): { envio: EnvioAdminDto; apagar?: string } {
   return banco
     .transaction(() => {
       const atual = buscar(banco, id);
       if (!atual) throw new ErroHttp(404, 'nao_encontrado', 'Envio não encontrado.');
       const pontos = d.aprovar && atual.tipo === 'bug' ? cfg.recompensaBug : 0;
       const r = banco
-        .prepare("UPDATE envios SET situacao = ?, mensagem = ?, pontos = ?, decidido_em = ?, decidido_por = ? WHERE id = ? AND situacao = 'pendente'")
+        .prepare("UPDATE envios SET situacao = ?, mensagem = ?, pontos = ?, decidido_em = ?, decidido_por = ?, arquivo = NULL WHERE id = ? AND situacao = 'pendente'")
         .run(d.aprovar ? 'aprovado' : 'negado', d.mensagem, pontos, agora, adminId, id);
       if (r.changes !== 1) throw new ErroHttp(409, 'ja_decidido', 'Esse envio já foi decidido.');
+      if (atual.tipo === 'audio' && d.aprovar) {
+        if (!d.raridade) throw new ErroHttp(400, 'dados_invalidos', 'Escolha a raridade: comum, raro, épico ou lendário.');
+        inserirAudio(banco, { nome: atual.texto, arquivo: atual.arquivo!, duracaoMs: atual.duracao_ms!, raridade: d.raridade, criadoPor: atual.usuario_id }, agora);
+      }
       if (atual.tipo === 'bug') creditarRecompensa(banco, atual.usuario_id, 'bug', pontos, agora);
       const linha = banco.prepare('SELECT e.*, u.nome_exibicao AS nome FROM envios e JOIN usuarios u ON u.id = e.usuario_id WHERE e.id = ?').get(id) as LinhaEnvio & { nome: string };
-      return { envio: paraAdminDto(linha) };
+      return { envio: paraAdminDto(linha), ...(atual.arquivo && !d.aprovar ? { apagar: atual.arquivo } : {}) };
     })
     .immediate();
 }

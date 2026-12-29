@@ -37,6 +37,16 @@ export interface EnvioAdminDto extends EnvioDto {
   sistema: string | null;
 }
 
+/** RN-6: decisão que o autor ainda não viu; vira pop-up (evento `envio:decidido` ou, na entrada, `ola.avisosEnvios`). */
+export interface AvisoEnvioDto {
+  id: number;
+  tipo: 'bug' | 'audio';
+  situacao: 'aprovado' | 'negado';
+  texto: string;
+  pontos: number;
+  mensagem: string | null;
+}
+
 /** GET /api/envios. */
 export interface MeusEnviosDto {
   envios: EnvioDto[];

@@ -30,7 +30,8 @@ import { sessaoValida, usuarioDaSessao } from '../dominio/sessoes.js';
 import { buscarPorId, listarMembros, paraDto } from '../dominio/usuarios.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
 import { audiosDaConta } from '../dominio/audios-loja.js';
-import { conviteDa, donoDa, existeComunidade, idsDosMembros, membroDe, membroNaComunidade, nomeComunidade, iconeComunidade, afkDa, ehSalaAfk } from '../dominio/comunidades.js';
+import { avisosDe, totalPendentes } from '../dominio/envios.js';
+import { conviteDa, donoDa, existeComunidade, idsDosMembros, membroDe, membroNaComunidade, nomeComunidade, iconeComunidade, afkDa, ehAdminDaInstalacao, ehSalaAfk } from '../dominio/comunidades.js';
 import { baseDoServidor, montarLinkConvite } from '../dominio/convite.js';
 import { listarCanais } from '../dominio/canais.js';
 import { listarDmsNaComunidade } from '../dominio/dms.js';
@@ -110,6 +111,10 @@ export interface TempoReal {
   avisarRoubo(vitimaId: number, roubo: { deId: number; deNome: string; valor: number; premio?: true }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou; cada conexão recebe a da sua conta. */
   avisarAudiosLoja(): void;
+  /** relatar-bugs-e-melhorias (RN-6): a decisão vai para todas as conexões do autor; desconectado, recebe no próximo ola. */
+  avisarEnvioDecidido(usuarioId: number, envioId: number): void;
+  /** relatar-bugs-e-melhorias: o contador de pendentes, só para o administrador da instalação. */
+  avisarEnviosPendentes(): void;
 }
 
 export const salaUsuario = (id: number) => `usuario:${id}`;
@@ -438,8 +443,10 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       conhecidos: conhecidosDe(banco, eu.id, comunidadeId),
       loja: estadoDe(eu.id),
       audiosLoja: audiosDaConta(banco, eu.id),
-      recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true, pocoes: true },
+      recursos: { fixar: true, busca: true, push: push.ligado(), chamar: true, chamadoV2: true, reordenarCanais: true, pocoes: true, envios: true },
       regrasBonus,
+      avisosEnvios: avisosDe(banco, eu.id),
+      ...(ehAdminDaInstalacao(banco, eu.id) ? { enviosPendentes: totalPendentes(banco) } : {}),
     };
     registrarEventosCanais(io, socket, banco, armazem, voz, (e) => app.log.error(e));
     voz.registrar(socket);
@@ -545,6 +552,17 @@ export function criarTempoReal(app: FastifyInstance, banco: Banco, config: Confi
       for (const s of io.sockets.sockets.values()) {
         const u = (s.data as { usuarioId?: number }).usuarioId;
         if (u !== undefined) s.emit('loja:audios', audiosDaConta(banco, u));
+      }
+    },
+    avisarEnvioDecidido(usuarioId, envioId) {
+      const aviso = avisosDe(banco, usuarioId).find((a) => a.id === envioId);
+      if (aviso) io.to(salaUsuario(usuarioId)).emit('envio:decidido', aviso);
+    },
+    avisarEnviosPendentes() {
+      const total = totalPendentes(banco);
+      for (const s of io.sockets.sockets.values()) {
+        const u = (s.data as { usuarioId?: number }).usuarioId;
+        if (u !== undefined && ehAdminDaInstalacao(banco, u)) s.emit('envios:pendentes', total);
       }
     },
     estadoLoja: (usuarioId) => estadoDe(usuarioId),

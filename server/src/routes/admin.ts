@@ -116,6 +116,7 @@ export function registrarRotasAdmin(app: FastifyInstance, banco: Banco, config: 
     })();
     for (const arquivo of arquivos) armazem.apagar(arquivo);
     tempoReal.revogarUsuario(id, 'conta_removida');
+    tempoReal.avisarEnviosPendentes();
     tempoReal.io.emit('usuario:removido', { id });
     reply.code(204);
   });
