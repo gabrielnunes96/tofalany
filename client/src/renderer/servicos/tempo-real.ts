@@ -94,7 +94,7 @@ export interface OuvintesTempoReal {
   aoAudiosLoja?(audios: AudioLojaDto[]): void;
   /** relatar-bugs-e-melhorias (RN-6): um bug ou áudio meu foi decidido. */
   aoEnvioDecidido?(aviso: AvisoEnvioDto): void;
-  /** relatar-bugs-e-melhorias: envios à espera de decisão (só o administrador da instalação recebe). */
+  /** relatar-bugs-e-melhorias: envios à espera de decisão (só o dono da instalação recebe). */
   aoEnviosPendentes?(total: number): void;
   /** audios-na-loja: alguém tocou um áudio comprado no meu canal (o áudio vem inteiro). */
   aoAudioTocado?(p: { audio: AudioLojaDto; porUsuarioId: number; canalVozId: number }): void;

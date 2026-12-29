@@ -7,7 +7,8 @@ Dar aos membros um lugar no app para relatar bugs e sugerir melhorias, com ponto
 
 ## 2. Contexto
 - Hoje os relatos chegam por conversa, sem registro nem recompensa. Pontos só vêm do tempo em voz e das poções.
-- "Administrador" aqui é o administrador da instalação (o mesmo que cadastra os áudios da loja), não o de cada servidor.
+- **Mudança de 29/12/2026 (depois da 0.25.0, pedida pelo usuário):** "administrador" aqui são só os **donos** da instalação: os nomes de usuário em `DONOS`, na configuração do servidor (pode ter mais de um). Sem `DONOS`, vale o administrador mais antigo do servidor principal. Os outros administradores, do principal ou de outros servidores, relatam e sugerem como qualquer membro e não decidem. Os donos não mandam envios.
+- Os administradores do principal continuam cadastrando áudios direto na loja (`audios-na-loja` RN-1).
 - Hoje só o administrador da instalação cadastra áudios na loja (`audios-na-loja` RN-1).
 - Preços padrão das poções, para calibrar a recompensa: Larápio 400, Escudo 500, Impulso 600, Grupo 600, Caos 800. São os do código; os da VM não foram conferidos. O ganho base em voz é de 1 ponto por minuto, então 800 pontos são cerca de 13h20 de call sem bônus. Áudios: comum 100, raro 300, épico 800, lendário 2.000.
 

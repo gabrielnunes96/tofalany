@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   ENVIO_SISTEMA_MAX,
   ENVIO_VERSAO_MAX,
@@ -13,8 +13,9 @@ import {
 import type { Banco } from '../db/banco.js';
 import type { Config } from '../config.js';
 import { ErroHttp } from '../erros.js';
-import { exigirAdmin, exigirPrincipal, exigirSessao } from '../auth/sessao-http.js';
+import { exigirPrincipal, exigirSessao } from '../auth/sessao-http.js';
 import { criarLimitador } from '../auth/limitador.js';
+import { donosDaInstalacao } from '../dominio/comunidades.js';
 import type { Armazem } from '../arquivos/armazem.js';
 import type { TempoReal } from '../realtime/tempo-real.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
@@ -46,14 +47,22 @@ const consultaAdmin = {
   properties: { antes: { type: 'integer', minimum: 1 }, limite: { type: 'integer', minimum: 1, maximum: 100 } },
 } as const;
 
-/** relatar-bugs-e-melhorias: envios da conta (valem em qualquer servidor) e a decisão do administrador da instalação. */
+/** relatar-bugs-e-melhorias: envios da conta (valem em qualquer servidor) e a decisão do dono da instalação. */
 export function registrarRotasEnvios(app: FastifyInstance, banco: Banco, config: Config, armazem: Armazem, tempoReal: TempoReal): void {
   const daConta = exigirSessao(banco, { daConta: true });
-  const soAdminDaInstalacao = [exigirSessao(banco), exigirAdmin(banco), exigirPrincipal()];
+  const ehDono = (usuarioId: number) => donosDaInstalacao(banco, config.donos).includes(usuarioId);
+  if (config.donos.length > donosDaInstalacao(banco, config.donos).length) app.log.warn('DONOS tem nome de usuário sem conta neste servidor: confira a configuração');
+  /** Só os donos decidem; os outros administradores mandam envios como qualquer membro. */
+  const exigirDono = async (req: FastifyRequest): Promise<void> => {
+    if (!ehDono(req.usuarioId!)) throw new ErroHttp(403, 'sem_permissao', 'Só o dono do servidor principal pode fazer isso.');
+  };
+  const soDono = [exigirSessao(banco), exigirPrincipal(), exigirDono];
   const limiteEnvios = criarLimitador(10, 60_000);
   const cfg = config.envios;
 
   function conferirRitmo(usuarioId: number) {
+    // Quem decide não manda: seria confirmar o próprio bug.
+    if (ehDono(usuarioId)) throw new ErroHttp(403, 'sem_permissao', 'Você é quem decide os envios, então não manda os seus.');
     if (!limiteEnvios.permitir(String(usuarioId))) throw new ErroHttp(429, 'muitas_tentativas', 'Calma: muitos envios seguidos.');
   }
 
@@ -106,11 +115,11 @@ export function registrarRotasEnvios(app: FastifyInstance, banco: Banco, config:
     reply.code(204);
   });
 
-  app.get('/api/admin/envios', { preHandler: soAdminDaInstalacao, schema: { querystring: consultaAdmin } }, async (req): Promise<EnvioAdminDto[]> =>
+  app.get('/api/admin/envios', { preHandler: soDono, schema: { querystring: consultaAdmin } }, async (req): Promise<EnvioAdminDto[]> =>
     enviosParaAdmin(banco, req.query as { antes?: number; limite?: number }),
   );
 
-  app.post('/api/admin/envios/:id/decidir', { preHandler: soAdminDaInstalacao, schema: { params: paramId, body: corpoDecisao } }, async (req): Promise<EnvioAdminDto> => {
+  app.post('/api/admin/envios/:id/decidir', { preHandler: soDono, schema: { params: paramId, body: corpoDecisao } }, async (req): Promise<EnvioAdminDto> => {
     const { id } = req.params as { id: number };
     const corpo = req.body as { decisao: 'aprovar' | 'negar'; mensagem?: string; raridade?: RaridadeAudio };
     const mensagem = validarMensagemEnvio(corpo.mensagem ?? '');

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CHAMADO_DURACAO_MS, HOSTS_MIDIA_GIF, CARENCIA_OFFLINE_MS_PADRAO, LIMITE_CONTAS_PADRAO, PRAZO_AUDITORIA_DIAS_PADRAO, type PrecosLoja } from '@tofalando/shared';
+import { CHAMADO_DURACAO_MS, HOSTS_MIDIA_GIF, CARENCIA_OFFLINE_MS_PADRAO, LIMITE_CONTAS_PADRAO, PRAZO_AUDITORIA_DIAS_PADRAO, normalizarUsuario, validarUsuario, type PrecosLoja } from '@tofalando/shared';
 
 export interface Config {
   porta: number;
@@ -83,6 +83,8 @@ export interface Config {
       limiteDiaRoubada: number;
     };
   };
+  /** Nomes de usuário (normalizados) de quem decide os envios (DONOS). Vazio: o administrador mais antigo do principal. */
+  donos: string[];
   /** relatar-bugs-e-melhorias (RN-9): recompensas em pontos e limites por conta. */
   envios: { recompensaBug: number; recompensaMelhoria: number; limiteDiaMelhorias: number; limiteBugsEmAnalise: number; limiteAudiosPendentes: number };
   /**
@@ -197,6 +199,7 @@ export function lerConfig(ambiente: Ambiente = process.env): Config {
       minutoMs: inteiro('PONTOS_MINUTO_MS', ambiente.PONTOS_MINUTO_MS, 60_000, 50),
       tiqueMs: inteiro('PONTOS_TIQUE_MS', ambiente.PONTOS_TIQUE_MS, 15_000, 20),
     },
+    donos: lerDonos(ambiente),
     envios: {
       recompensaBug: inteiro('RECOMPENSA_BUG', ambiente.RECOMPENSA_BUG, 800, 0, 100_000),
       recompensaMelhoria: inteiro('RECOMPENSA_MELHORIA', ambiente.RECOMPENSA_MELHORIA, 50, 0, 100_000),
@@ -205,6 +208,16 @@ export function lerConfig(ambiente: Ambiente = process.env): Config {
       limiteAudiosPendentes: inteiro('LIMITE_AUDIOS_PENDENTES', ambiente.LIMITE_AUDIOS_PENDENTES, 2, 1, 100),
     },
   };
+}
+
+/** DONOS: nomes de usuário separados por vírgula ou espaço, sem diferenciar maiúsculas. */
+function lerDonos(ambiente: Ambiente): string[] {
+  const nomes = (ambiente.DONOS ?? '').split(/[\s,]+/).filter(Boolean);
+  for (const n of nomes) {
+    const r = validarUsuario(n);
+    if (!r.ok) throw new Error(`DONOS tem um nome de usuário inválido (${n}): ${r.erro}`);
+  }
+  return [...new Set(nomes.map(normalizarUsuario))];
 }
 
 /** larapio-premio-raro (RN-1, RN-3, RN-4): faixa comum (padrão 200 a 1.000) e prêmio raro (6.000, 1 por mil). */

@@ -1537,13 +1537,16 @@ function TelaDoServidor({
   const cargoVisivel = (u: UsuarioDto) => (u.cargo === 'admin' ? undefined : funcoes.find((f) => f.id === u.funcaoId));
   // No principal, o administrador dele já é o da instalação, sem esperar a conferência do App (que pode falhar).
   const ehAdminDaInstalacao = adminDaInstalacao || (ehAdmin && servidorId === 1);
+  /** relatar-bugs-e-melhorias: o servidor só manda o contador para quem decide (o dono); os outros, inclusive administradores, mandam envios. */
+  const decideEnvios = !!recursos.envios && enviosPendentes !== null;
+  const mandaEnvios = !!recursos.envios && !decideEnvios;
   const podeVer = (v: Vista) =>
     v === 'toouvini' || v === 'audios-loja'
       ? ehAdminDaInstalacao
       : v === 'envios'
-        ? ehAdminDaInstalacao && !!recursos.envios
+        ? decideEnvios
       : v === 'relatar'
-        ? !!recursos.envios
+        ? mandaEnvios
       : v === 'loja'
         ? pontos !== null
         : v === 'membros'
@@ -2508,7 +2511,7 @@ function TelaDoServidor({
                     }}
                   >
                     <Icone nome="engrenagem" tamanho={20} />
-                    {ehAdminDaInstalacao && !!enviosPendentes && (
+                    {decideEnvios && !!enviosPendentes && (
                       <span className="contador" aria-hidden="true" title="Bugs e áudios esperando decisão" data-testid="envios-pendentes">
                         {enviosPendentes}
                       </span>
@@ -2529,7 +2532,7 @@ function TelaDoServidor({
                         Loja
                       </button>
                     )}
-                    {recursos.envios && (
+                    {mandaEnvios && (
                       <button type="button" onClick={() => setVista('relatar')}>
                         Relatar bug ou sugerir
                       </button>
@@ -2558,6 +2561,7 @@ function TelaDoServidor({
                     )}
                     {(ehAdmin ||
                       ehAdminDaInstalacao ||
+                      decideEnvios ||
                       ['gerenciar_convite', 'gerenciar_sons', 'ver_auditoria'].some((p) => permissoes.has(p as Permissao))) && (
                       <>
                         <p className="menu-grupo">Administração</p>
@@ -2587,7 +2591,7 @@ function TelaDoServidor({
                             Áudios da loja
                           </button>
                         )}
-                        {ehAdminDaInstalacao && recursos.envios && (
+                        {decideEnvios && (
                           <button type="button" onClick={() => setVista('envios')}>
                             Bugs e sugestões
                             {!!enviosPendentes && (
@@ -2786,7 +2790,7 @@ function TelaDoServidor({
                     aoComprar={acoes.definirPontos}
                     aoVoltar={voltar}
                     comPocoes={!!recursos.pocoes}
-                    comEnvios={!!recursos.envios}
+                    comEnvios={mandaEnvios}
                     atualizacaoEnvios={avisosEnvios.length}
                     regrasBonus={regrasBonus}
                   />
