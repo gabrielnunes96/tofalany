@@ -1,0 +1,16 @@
+<h3>Origem</h3>
+<p>Demanda relatar-bugs-e-melhorias, T5: teste de ponta a ponta, notas da versão e validação completa.</p>
+
+<h3>Implementação (29/12/2026)</h3>
+<ul>
+  <li><b>envios.spec.ts:</b> dois apps, administrador e membro. Relata bug, sugere melhoria e áudio, confirma, aprova, compra o áudio, nega com mensagem com o app do membro fechado e confere o aviso ao reabrir, uma vez só.</li>
+  <li><b>Notas da 0.25.0</b> em <code>novidades.ts</code>, sem números. A versão ainda não foi mudada.</li>
+  <li>Ajuste visual na tela do administrador: alinhamento do cabeçalho e seletor de raridade.</li>
+</ul>
+
+<h3>Revisão</h3>
+<p>Feita pelo próprio assistente, sem revisor separado. Telas conferidas pelos prints em <code>prints/</code>.</p>
+
+<h3>Validação (local, 29/12/2026)</h3>
+<p>Build, lint e 1291 testes verdes. Numa rodada junto com build e lint, um teste antigo de <code>App.test.tsx</code> ("Tirar da lista") falhou por lentidão; depois passou 6 de 6 vezes sozinho e 2 de 2 na suíte completa.</p>
+<p>Ponta a ponta: 65 passaram e 4 foram pulados: dois de transmissão de tela (não rodam na tela virtual), o app empacotado e o servidor do docker-compose.</p>

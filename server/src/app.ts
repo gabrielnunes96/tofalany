@@ -16,6 +16,7 @@ import { registrarRotasConvite } from './routes/convite.js';
 import { registrarRotasMensagens } from './routes/mensagens.js';
 import { registrarRotasAnexos } from './routes/anexos.js';
 import { registrarRotasSons } from './routes/sons.js';
+import { registrarRotasEnvios } from './routes/envios.js';
 import { registrarRotasAudiosLoja } from './routes/audios-loja.js';
 import { registrarRotasLivekit } from './routes/livekit.js';
 import { limparOrfaos } from './dominio/anexos.js';
@@ -168,6 +169,7 @@ export async function construirApp(config: Config): Promise<FastifyInstance> {
   registrarRotasAnexos(app, banco, armazem);
   registrarRotasSons(app, banco, armazem, tempoReal);
   registrarRotasAudiosLoja(app, banco, armazem, tempoReal);
+  registrarRotasEnvios(app, banco, config, armazem, tempoReal);
   await registrarRotasLivekit(app, banco, config, tempoReal.voz, (u, c, f) => tempoReal.conferirFaixaTela(u, c, f));
   registrarRotasConvite(
     app,

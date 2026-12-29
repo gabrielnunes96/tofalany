@@ -22,11 +22,16 @@ import {
 import type { ClienteApi } from '../servicos/api';
 import { FrascoPocao } from '../componentes/FrascoPocao';
 import { explicarSequencia } from '../componentes/IndicadoresPontos';
+import { SugerirAudio } from '../componentes/SugerirAudio';
 
 interface Props {
   /** Saldo e itens da conta (chega no ola e a cada crédito ou compra). */
   estado: LojaEstadoDto;
-  api: Pick<ClienteApi, 'loja' | 'comprarNaLoja' | 'extratoLoja' | 'comprarPocao'>;
+  api: Pick<ClienteApi, 'loja' | 'comprarNaLoja' | 'extratoLoja' | 'comprarPocao' | 'meusEnvios' | 'sugerirAudio'>;
+  /** relatar-bugs-e-melhorias: o servidor recebe envios (ola.recursos.envios). */
+  comEnvios?: boolean;
+  /** Muda a cada decisão recebida ou fechada: recarrega os áudios sugeridos e o catálogo. */
+  atualizacaoEnvios?: number;
   /** pocoes-e-bonus: o servidor vende poções (ola.recursos.pocoes). */
   comPocoes?: boolean;
   /** explicar-bonus (RN-3, RN-4): números dos bônus do servidor; null = servidor antigo (texto sem números). */
@@ -85,6 +90,9 @@ export function textoResultadoPocao(tipo: TipoPocao, r: ResultadoPocaoDto | unde
 
 /** Texto de uma linha do extrato. */
 export function descreverMovimento(m: MovimentoDto): string {
+  // relatar-bugs-e-melhorias (D-2): a recompensa é um ganho com item; o de voz não tem item.
+  if (m.item === 'recompensa:bug') return 'Bug confirmado';
+  if (m.item === 'recompensa:melhoria') return 'Melhoria sugerida';
   if (m.tipo === 'ganho') return 'Tempo em voz';
   if (m.tipo === 'caos') return m.escudo ? 'Poção do caos (o escudo protegeu)' : 'Poção do caos';
   if (m.tipo === 'roubo') {
@@ -104,7 +112,7 @@ export function descreverMovimento(m: MovimentoDto): string {
  * Pontos e loja: temas (para sempre) e vales de transmissão (7 dias, somam), com prévia do tema, confirmação e
  * extrato. Os preços vêm do servidor; o saldo também (o app nunca calcula pontos).
  */
-export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema, aoComprar, aoVoltar, comPocoes = false, regrasBonus = null }: Props) {
+export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema, aoComprar, aoVoltar, comPocoes = false, regrasBonus = null, comEnvios = false, atualizacaoEnvios = 0 }: Props) {
   const [catalogo, setCatalogo] = useState<CatalogoLojaDto | null>(null);
   const [tentativa, setTentativa] = useState(0);
   const [erroCatalogo, setErroCatalogo] = useState<string | null>(null);
@@ -178,7 +186,7 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
     return () => {
       vivo = false;
     };
-  }, [api, tentativa]);
+  }, [api, tentativa, atualizacaoEnvios]);
 
   // Extrato: a primeira página chega ao abrir e de novo quando o saldo muda (ganho de voz ou compra); junta por id,
   // sem perder as páginas antigas já abertas com "Ver mais".
@@ -346,6 +354,7 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
               </li>
             </>
           )}
+          {comEnvios && <li>Achou um bug ou tem uma ideia? No menu da engrenagem, abra Relatar bug ou sugerir: também rende pontos.</li>}
         </ul>
       </section>
       {erro && (
@@ -502,6 +511,10 @@ export function TelaLoja({ estado, api, servidorUrl = '', temaAtual, aoUsarTema,
                     );
                   })}
                 </ul>
+              )}
+              {/* O administrador da instalação cadastra direto em Áudios da loja. */}
+              {comEnvios && !estado.tudoLiberado && api.meusEnvios && api.sugerirAudio && (
+                <SugerirAudio api={api as Required<Pick<ClienteApi, 'meusEnvios' | 'sugerirAudio'>>} servidorUrl={servidorUrl} atualizacao={atualizacaoEnvios} />
               )}
             </>
           )}

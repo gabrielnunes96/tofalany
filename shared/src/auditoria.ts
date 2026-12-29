@@ -51,6 +51,8 @@ export const TIPOS_AUDITORIA = [
   'loja_audio_cadastrado',
   'loja_audio_alterado',
   'loja_audio_retirado',
+  'envio_aprovado',
+  'envio_negado',
   'dois_fatores_ligado',
   'dois_fatores_desligado',
 ] as const;
@@ -110,6 +112,8 @@ export const ROTULOS_AUDITORIA: Record<TipoAuditoria, string> = {
   loja_audio_cadastrado: 'cadastrou um áudio na loja',
   loja_audio_alterado: 'alterou um áudio da loja',
   loja_audio_retirado: 'tirou um áudio da loja',
+  envio_aprovado: 'aprovou o envio de',
+  envio_negado: 'negou o envio de',
   dois_fatores_ligado: 'ligou a autenticação em dois fatores',
   dois_fatores_desligado: 'desligou a autenticação em dois fatores de',
 };

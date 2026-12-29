@@ -1,0 +1,19 @@
+<h3>Origem</h3>
+<p>Demanda relatar-bugs-e-melhorias, T2: áudio sugerido e notificação em tempo real no servidor (CA-5, CA-6, CA-13 a CA-17).</p>
+
+<h3>Implementação (29/12/2026)</h3>
+<ul>
+  <li><b>POST /api/envios/audio:</b> confere o ritmo e a vaga antes de ler o arquivo, valida o áudio e confere a vaga de novo na transação.</li>
+  <li><b>Decisão do áudio:</b> aprovar exige a raridade e passa o arquivo para a loja; negar apaga o arquivo depois do commit. Com a loja cheia, ele continua pendente.</li>
+  <li><b>Tempo real:</b> <code>envio:decidido</code> para o autor e <code>envios:pendentes</code> para o administrador da instalação.</li>
+  <li><b>ola:</b> <code>recursos.envios</code>, <code>avisosEnvios</code> (decisões ainda não vistas) e <code>enviosPendentes</code> (só administrador).</li>
+</ul>
+
+<h3>Testes</h3>
+<p><code>server/test/envios-audio.test.ts</code>: 10 testes. <code>fixadas.test.ts</code> ajustado: ele confere a lista exata de recursos do <code>ola</code>, que ganhou <code>envios</code>.</p>
+
+<h3>Revisão</h3>
+<p>Feita pelo próprio assistente, sem revisor separado.</p>
+
+<h3>Validação (local, 29/12/2026)</h3>
+<p>Build do servidor, lint e suíte completa (1275 testes) verdes.</p>

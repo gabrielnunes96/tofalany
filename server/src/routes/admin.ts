@@ -8,6 +8,7 @@ import { buscarNa, buscarPorId, listarMembros, listarParaAdmin, paraDto } from '
 import { contarAdmins, conviteDa, donoDa, trocarConvite } from '../dominio/comunidades.js';
 import { salaComunidade } from '../realtime/salas.js';
 import { revogarSessoesDoUsuario } from '../dominio/sessoes.js';
+import { apagarEnviosDe } from '../dominio/envios.js';
 import { registrarAuditoria } from '../dominio/auditoria.js';
 import type { TempoReal } from '../realtime/tempo-real.js';
 import type { Armazem } from '../arquivos/armazem.js';
@@ -111,10 +112,11 @@ export function registrarRotasAdmin(app: FastifyInstance, banco: Banco, config: 
         .prepare('UPDATE usuarios SET removido_em = ?, usuario_norm = NULL, avatar_arquivo = NULL, sobre_mim = NULL, fundo_cores = NULL, fundo_arquivo = NULL, fundo_mini = NULL WHERE id = ?')
         .run(Date.now(), id);
       revogarSessoesDoUsuario(banco, id);
-      return [alvo.avatar_arquivo, alvo.fundo_arquivo, alvo.fundo_mini];
+      return [alvo.avatar_arquivo, alvo.fundo_arquivo, alvo.fundo_mini, ...apagarEnviosDe(banco, id)];
     })();
     for (const arquivo of arquivos) armazem.apagar(arquivo);
     tempoReal.revogarUsuario(id, 'conta_removida');
+    tempoReal.avisarEnviosPendentes();
     tempoReal.io.emit('usuario:removido', { id });
     reply.code(204);
   });

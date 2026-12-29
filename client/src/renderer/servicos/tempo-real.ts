@@ -26,6 +26,7 @@ import {
   type AtividadeDto,
   type LojaEstadoDto,
   type AudioLojaDto,
+  type AvisoEnvioDto,
   type ReacaoDto,
 } from '@tofalando/shared';
 import { chaveDe, type Chave } from '../estado/chaves';
@@ -91,6 +92,10 @@ export interface OuvintesTempoReal {
   aoRoubado?(p: { deId: number; deNome: string; valor: number; premio?: true }): void;
   /** audios-na-loja: a lista do "Meus sons" mudou. */
   aoAudiosLoja?(audios: AudioLojaDto[]): void;
+  /** relatar-bugs-e-melhorias (RN-6): um bug ou áudio meu foi decidido. */
+  aoEnvioDecidido?(aviso: AvisoEnvioDto): void;
+  /** relatar-bugs-e-melhorias: envios à espera de decisão (só o administrador da instalação recebe). */
+  aoEnviosPendentes?(total: number): void;
   /** audios-na-loja: alguém tocou um áudio comprado no meu canal (o áudio vem inteiro). */
   aoAudioTocado?(p: { audio: AudioLojaDto; porUsuarioId: number; canalVozId: number }): void;
   /** A sessão não vale mais: não tenta reconectar. */
@@ -232,6 +237,8 @@ export function conectarTempoReal(
   socket.on('loja:estado', (estado) => ouvintes.aoLoja?.(estado));
   socket.on('pontos:roubado', (p) => ouvintes.aoRoubado?.(p));
   socket.on('loja:audios', (audios) => ouvintes.aoAudiosLoja?.(audios));
+  socket.on('envios:pendentes', (total) => ouvintes.aoEnviosPendentes?.(total));
+  socket.on('envio:decidido', (aviso) => ouvintes.aoEnvioDecidido?.(aviso));
   socket.on('audio:tocado', (p) => ouvintes.aoAudioTocado?.(p));
   socket.on('sessao:revogada', ({ motivo, detalhe }) => revogar(motivo, detalhe));
   socket.on('moderacao:castigo', (castigo) => ouvintes.aoCastigo?.(castigo));

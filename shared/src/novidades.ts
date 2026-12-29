@@ -9,6 +9,14 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.25.0': {
+    itens: [
+      { titulo: 'Achou um bug?', texto: 'no menu da engrenagem, abra "Relatar bug ou sugerir" e conte o que aconteceu. Se for confirmado, você ganha pontos.' },
+      { titulo: 'Suas ideias valem pontos', texto: 'no mesmo lugar dá para sugerir melhorias para o app, com um limite por dia.' },
+      { titulo: 'Seu áudio na loja', texto: 'sugira um áudio no fim da seção Áudios da loja. O administrador ouve e, se aprovar, escolhe a raridade e ele entra à venda.' },
+      { titulo: 'Resposta na tela', texto: 'quando o seu bug ou áudio for respondido, aparece um aviso, mesmo que o app estivesse fechado na hora.' },
+    ],
+  },
   '0.24.0': {
     itens: [
       { titulo: 'Poção do Larápio', texto: 'cada roubo agora rende mais, e de vez em quando, bem de vez em quando, sai um golpe de mestre.' },

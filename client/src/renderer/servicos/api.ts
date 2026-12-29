@@ -33,6 +33,9 @@ import type {
   ComunidadeDto,
   BanimentoDto,
   CatalogoLojaDto,
+  EnvioAdminDto,
+  EnvioDto,
+  MeusEnviosDto,
   ItemLoja,
   LojaEstadoDto,
   MovimentoDto,
@@ -150,6 +153,14 @@ export interface ClienteApi {
   desconectarSessao?(id: string): Promise<void>;
   /** celular (RN-1 v2): o que avisa por push (fica no servidor). */
   gravarPreferenciasAviso?(p: PreferenciasAvisoDto): Promise<PreferenciasAvisoDto>;
+  /** relatar-bugs-e-melhorias: meus envios, recompensas e limites; enviar bug ou melhoria; sugerir áudio; fechar o aviso. */
+  meusEnvios?(): Promise<MeusEnviosDto>;
+  enviarRelato?(relato: { tipo: 'bug' | 'melhoria'; texto: string; versaoApp?: string; sistema?: string }): Promise<EnvioDto>;
+  sugerirAudio?(nome: string, arquivo: Blob, nomeArquivo: string): Promise<EnvioDto>;
+  marcarEnvioVisto?(id: number): Promise<void>;
+  /** relatar-bugs-e-melhorias (administrador da instalação, pelo principal): pendentes e decididos; decidir. */
+  enviosAdmin?(antes?: number): Promise<EnvioAdminDto[]>;
+  decidirEnvio?(id: number, decisao: { decisao: 'aprovar' | 'negar'; mensagem?: string; raridade?: RaridadeAudio }): Promise<EnvioAdminDto>;
   /** audios-na-loja (administrador da instalação, pelo principal): áudios da loja. */
   audiosLojaAdmin?(): Promise<AudioLojaAdminDto[]>;
   cadastrarAudioLoja?(nome: string, raridade: RaridadeAudio, arquivo: Blob, nomeArquivo: string): Promise<AudioLojaDto>;
@@ -299,6 +310,17 @@ export function criarApi(servidorUrl: string, token: string | null = null, busca
     sessoes: () => chamar('GET', '/api/sessoes'),
     desconectarSessao: (id) => chamar('DELETE', `/api/sessoes/${encodeURIComponent(id)}`),
     gravarPreferenciasAviso: (p) => chamar('PUT', '/api/conta/preferencias-aviso', p),
+    meusEnvios: () => chamar('GET', '/api/envios'),
+    enviarRelato: (relato) => chamar('POST', '/api/envios', relato),
+    sugerirAudio: (nome, arquivo, nomeArquivo) => {
+      const form = new FormData();
+      form.append('nome', nome);
+      form.append('arquivo', arquivo, nomeArquivo);
+      return chamar('POST', '/api/envios/audio', form);
+    },
+    enviosAdmin: (antes) => chamar('GET', `/api/admin/envios${consulta({ antes })}`),
+    decidirEnvio: (id, decisao) => chamar('POST', `/api/admin/envios/${id}/decidir`, decisao),
+    marcarEnvioVisto: (id) => chamar('POST', `/api/envios/${id}/visto`),
     audiosLojaAdmin: () => chamar('GET', '/api/admin/loja/audios'),
     cadastrarAudioLoja: (nome, raridade, arquivo, nomeArquivo) => {
       const form = new FormData();

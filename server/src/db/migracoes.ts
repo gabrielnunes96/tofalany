@@ -428,5 +428,28 @@ export const MIGRACOES: readonly string[] = [
   ALTER TABLE pontos_movimentos_nova RENAME TO pontos_movimentos;
   CREATE INDEX pontos_movimentos_usuario ON pontos_movimentos (usuario_id, id DESC);
   `,
+  // 028 — relatar-bugs-e-melhorias: bugs, melhorias e áudios sugeridos, com a decisão e se o autor já viu o aviso.
+  // `texto`: no áudio, o nome dele. `arquivo`: só enquanto o áudio está pendente.
+  `
+  CREATE TABLE envios (
+    id INTEGER PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL CHECK (tipo IN ('bug', 'melhoria', 'audio')),
+    texto TEXT NOT NULL,
+    versao_app TEXT,
+    sistema TEXT,
+    arquivo TEXT,
+    duracao_ms INTEGER,
+    situacao TEXT NOT NULL CHECK (situacao IN ('pendente', 'aprovado', 'negado', 'recebido')),
+    mensagem TEXT,
+    pontos INTEGER NOT NULL DEFAULT 0,
+    criado_em INTEGER NOT NULL,
+    decidido_em INTEGER,
+    decidido_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    visto_em INTEGER
+  );
+  CREATE INDEX envios_usuario ON envios (usuario_id, id DESC);
+  CREATE INDEX envios_situacao ON envios (situacao, id DESC);
+  `,
 ];
 
