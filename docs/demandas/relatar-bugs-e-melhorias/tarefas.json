@@ -116,9 +116,9 @@
         "CA-14"
       ],
       "validacao": "npm run build, lint, test e test:e2e verdes",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "3dbfe3f"
     }
   ]
 }

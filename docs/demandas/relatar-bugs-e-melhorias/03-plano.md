@@ -1,6 +1,6 @@
 # Relatar bugs, sugerir melhorias e áudios — Plano
 
-> Demanda: `relatar-bugs-e-melhorias` · 29/12/2026 · Situação: **em execução** (o usuário aprovou a técnica e autorizou montar o plano e implementar)
+> Demanda: `relatar-bugs-e-melhorias` · 29/12/2026 · Situação: **implementada** (o usuário aprovou a técnica e autorizou montar o plano e implementar)
 
 ## Ordem e paralelismo
 Em fila, de T1 a T5: cada uma usa o que a anterior entrega.
@@ -8,11 +8,11 @@ Em fila, de T1 a T5: cada uma usa o que a anterior entrega.
 ## Tarefas
 | ID | Tarefa | Stack | Depende de | Estado | WI | Commit |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Envio e decisão de bugs e melhorias no servidor | node | — | a_fazer | — | — |
-| T2 | Áudio sugerido e notificação em tempo real no servidor | node | T1 | a_fazer | — | — |
-| T3 | Tela do membro, sugestão na loja e pop-up no app | front | T2 | a_fazer | — | — |
-| T4 | Tela do administrador e contador no app | front | T3 | a_fazer | — | — |
-| T5 | E2E, notas da versão e validação completa | front | T4 | a_fazer | — | — |
+| T1 | Envio e decisão de bugs e melhorias no servidor | node | — | feito | — | 7f7d78f |
+| T2 | Áudio sugerido e notificação em tempo real no servidor | node | T1 | feito | — | 5abfdd9 |
+| T3 | Tela do membro, sugestão na loja e pop-up no app | front | T2 | feito | — | 3118fc4 |
+| T4 | Tela do administrador e contador no app | front | T3 | feito | — | bb19213 |
+| T5 | E2E, notas da versão e validação completa | front | T4 | feito | — | 3dbfe3f |
 
 ## Definição de pronto (vale para toda tarefa)
 - Testes dos critérios passando; build, lint e testes verdes.
