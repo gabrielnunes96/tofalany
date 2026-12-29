@@ -1672,7 +1672,9 @@ body.janela-propria { margin: 0; min-height: 100vh; background: var(--cor-video)
 .lista-envios li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--cor-borda); border-radius: var(--raio-p); }
 .lista-envios p { margin: 0; }
 .envio-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.envio-topo time { margin-left: auto; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.envio-topo .suave { margin: 0; font-size: 0.8rem; }
+.envio-topo time { font-variant-numeric: tabular-nums; }
+.envio-topo time.suave { margin-left: auto; }
 .envio-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
 .envio-pontos { color: var(--cor-sucesso); font-weight: 700; }
 .envio-mensagem { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 8px 10px; border-left: 3px solid var(--cor-acento); border-radius: var(--raio-p); background: var(--cor-sutil); }
@@ -1688,6 +1690,7 @@ body.janela-propria { margin: 0; min-height: 100vh; background: var(--cor-video)
 .envio-decisao audio { height: 32px; width: min(320px, 100%); }
 .envio-decisao .linha-botoes { flex-wrap: wrap; align-items: center; }
 .envio-decisao button, .envio-decisao select { margin: 0; }
+.envio-decisao select { padding: 8px; font: inherit; color: var(--cor-texto); background: var(--cor-campo); border: 1px solid var(--cor-borda); border-radius: var(--raio-p); }
 .menu-usuario button .contador { display: inline-block; margin-left: 8px; }
 .abrir-menu { position: relative; }
 .abrir-menu .contador { position: absolute; top: -6px; right: -6px; pointer-events: none; }

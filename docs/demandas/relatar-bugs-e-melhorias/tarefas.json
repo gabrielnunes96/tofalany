@@ -95,9 +95,9 @@
         "CA-15"
       ],
       "validacao": "vitest da tela; build e lint",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "bb19213"
     },
     {
       "id": "T5",
@@ -116,7 +116,7 @@
         "CA-14"
       ],
       "validacao": "npm run build, lint, test e test:e2e verdes",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     }
