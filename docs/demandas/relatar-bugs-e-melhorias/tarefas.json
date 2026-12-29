@@ -73,9 +73,9 @@
         "CA-16"
       ],
       "validacao": "vitest dos componentes; build e lint",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "3118fc4"
     },
     {
       "id": "T4",
@@ -95,7 +95,7 @@
         "CA-15"
       ],
       "validacao": "vitest da tela; build e lint",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },

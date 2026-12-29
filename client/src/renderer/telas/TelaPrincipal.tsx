@@ -113,6 +113,7 @@ import { TelaLoja } from './TelaLoja';
 import { TelaToOuvini } from './TelaToOuvini';
 import { TelaAudiosLoja } from './TelaAudiosLoja';
 import { TelaRelatar } from './TelaRelatar';
+import { TelaEnvios } from './TelaEnvios';
 import { AvisoEnvio } from '../componentes/AvisoEnvio';
 import { sistemaDoAgente } from '../componentes/situacaoEnvio';
 import { AparelhosConectados } from '../componentes/AparelhosConectados';
@@ -191,7 +192,7 @@ const valesDe = (pontos: LojaEstadoDto | null): QualidadeTela[] =>
  */
 const avisosFechados = new Set<string>();
 
-type Vista = 'relatar' | 'canal' | 'auditoria' | 'membros' | 'convite' | 'sons' | 'toouvini' | 'audios-loja' | 'servidor' | 'loja';
+type Vista = 'relatar' | 'envios' | 'canal' | 'auditoria' | 'membros' | 'convite' | 'sons' | 'toouvini' | 'audios-loja' | 'servidor' | 'loja';
 
 /** "c:1" → { canalId: 1 }; "d:2" → { dmId: 2 }. */
 const destinoDe = (chave: Chave): Destino => {
@@ -317,6 +318,7 @@ function TelaDoServidor({
       definirAudiosLoja: s.definirAudiosLoja,
       receberAvisoEnvio: s.receberAvisoEnvio,
       fecharAvisoEnvio: s.fecharAvisoEnvio,
+      definirEnviosPendentes: s.definirEnviosPendentes,
       definirPresenca: s.definirPresenca,
       definirFalando: s.definirFalando,
       salvarSom: s.salvarSom,
@@ -424,6 +426,7 @@ function TelaDoServidor({
   const recursos = useLoja((s) => s.recursos);
   const regrasBonus = useLoja((s) => s.regrasBonus);
   const avisosEnvios = useLoja((s) => s.avisosEnvios);
+  const enviosPendentes = useLoja((s) => s.enviosPendentes);
   const [painelDireito, setPainelDireito] = useState<'membros' | 'fixadas' | 'busca'>('membros');
   /** organizar-a-tela (RF-1): largura escolhida das colunas e a largura da área das colunas (para os limites). */
   const [colunas, setColunas] = useState<LarguraColunas>({});
@@ -1282,6 +1285,7 @@ function TelaDoServidor({
       aoRoubado: (p) => setAvisoRoubo((a) => ({ texto: textoRoubado(p), n: (a?.n ?? 0) + 1 })),
       aoAudiosLoja: acoes.definirAudiosLoja,
       aoEnvioDecidido: acoes.receberAvisoEnvio,
+      aoEnviosPendentes: acoes.definirEnviosPendentes,
       // audios-na-loja (RF-5): áudio comprado tocado no meu canal; o áudio vem do servidor (posso não ter).
       aoAudioTocado: ({ audio, porUsuarioId, canalVozId }) => {
         if (minhaVozRef.current !== canalVozId) return;
@@ -1536,6 +1540,8 @@ function TelaDoServidor({
   const podeVer = (v: Vista) =>
     v === 'toouvini' || v === 'audios-loja'
       ? ehAdminDaInstalacao
+      : v === 'envios'
+        ? ehAdminDaInstalacao && !!recursos.envios
       : v === 'relatar'
         ? !!recursos.envios
       : v === 'loja'
@@ -2502,6 +2508,11 @@ function TelaDoServidor({
                     }}
                   >
                     <Icone nome="engrenagem" tamanho={20} />
+                    {ehAdminDaInstalacao && !!enviosPendentes && (
+                      <span className="contador" aria-hidden="true" title="Bugs e áudios esperando decisão" data-testid="envios-pendentes">
+                        {enviosPendentes}
+                      </span>
+                    )}
                   </button>
                 </div>
                 {/* Backlog v2, item 8: as opções saíram do canto (eram 10 botões soltos) para este menu. */}
@@ -2574,6 +2585,19 @@ function TelaDoServidor({
                         {ehAdminDaInstalacao && pontos?.audiosIds !== undefined && (
                           <button type="button" onClick={() => setVista('audios-loja')}>
                             Áudios da loja
+                          </button>
+                        )}
+                        {ehAdminDaInstalacao && recursos.envios && (
+                          <button type="button" onClick={() => setVista('envios')}>
+                            Bugs e sugestões
+                            {!!enviosPendentes && (
+                              <>
+                                <span className="contador" aria-hidden="true">
+                                  {enviosPendentes}
+                                </span>
+                                <span className="so-leitor">, {enviosPendentes} esperando decisão</span>
+                              </>
+                            )}
                           </button>
                         )}
                         {/* Pelo principal (a rota exige o administrador do principal), mesmo aberto noutro servidor. */}
@@ -2736,6 +2760,14 @@ function TelaDoServidor({
                 ) : vistaAtual === 'audios-loja' ? (
                   // Áudios da loja: da instalação, pelo servidor principal (audios-na-loja, A8).
                   <TelaAudiosLoja api={apiPrincipal as Parameters<typeof TelaAudiosLoja>[0]['api']} servidorUrl={separarComunidade(servidorUrl).base} aoVoltar={voltar} />
+                ) : vistaAtual === 'envios' ? (
+                  // Os envios são da instalação: pelo servidor principal, como os áudios da loja.
+                  <TelaEnvios
+                    api={apiPrincipal as Parameters<typeof TelaEnvios>[0]['api']}
+                    servidorUrl={separarComunidade(servidorUrl).base}
+                    pendentes={enviosPendentes ?? 0}
+                    aoVoltar={voltar}
+                  />
                 ) : vistaAtual === 'relatar' ? (
                   <TelaRelatar
                     api={api as Parameters<typeof TelaRelatar>[0]['api']}

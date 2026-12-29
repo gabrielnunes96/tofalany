@@ -1684,3 +1684,10 @@ body.janela-propria { margin: 0; min-height: 100vh; background: var(--cor-video)
 .aviso-envio .dialogo-acoes { align-items: center; }
 .sugerir-audio { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .sugerir-audio h3, .sugerir-audio p { margin: 0; }
+.envio-decisao { display: flex; flex-direction: column; gap: 6px; }
+.envio-decisao audio { height: 32px; width: min(320px, 100%); }
+.envio-decisao .linha-botoes { flex-wrap: wrap; align-items: center; }
+.envio-decisao button, .envio-decisao select { margin: 0; }
+.menu-usuario button .contador { display: inline-block; margin-left: 8px; }
+.abrir-menu { position: relative; }
+.abrir-menu .contador { position: absolute; top: -6px; right: -6px; pointer-events: none; }
