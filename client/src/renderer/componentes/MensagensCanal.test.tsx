@@ -230,6 +230,126 @@ describe('MensagensCanal', () => {
     expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull();
   });
 
+  it('bug-chat-nao-abre-no-fim: conteúdo que cresce depois (prévia, imagem) mantém o fim na tela; quem subiu para ler fica onde está', async () => {
+    const observadores: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          observadores.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      render(
+        <MensagensCanal
+          canal={canal}
+          usuarios={[ana]}
+          servidorUrl="http://s"
+          api={{ mensagensCanal: async () => ({ mensagens: [msg(1), msg(2)], fim: true }), enviarAnexo: vi.fn() }}
+          aoEnviar={vi.fn()}
+          {...extras}
+        />,
+      );
+      const listaMsgs = await screen.findByRole('list', { name: 'Mensagens de #geral' });
+      await waitFor(() => expect(listaMsgs.textContent).toContain('texto 2'));
+      const rolagem = listaMsgs.closest('.mensagens') as HTMLElement;
+      let altura = 1000;
+      let topo = 0;
+      Object.defineProperty(rolagem, 'scrollHeight', { configurable: true, get: () => altura });
+      Object.defineProperty(rolagem, 'clientHeight', { configurable: true, get: () => 400 });
+      Object.defineProperty(rolagem, 'scrollTop', { configurable: true, get: () => topo, set: (v: number) => (topo = Math.min(v, altura - 400)) });
+      const cresceu = () => act(() => observadores.forEach((cb) => cb([], {} as ResizeObserver)));
+
+      // Abriu no fim e a prévia chegou: continua no fim.
+      cresceu();
+      expect(topo).toBe(600);
+      altura = 1300;
+      cresceu();
+      expect(topo).toBe(900);
+
+      // Subiu para ler: o conteúdo crescer não puxa para baixo.
+      topo = 200;
+      fireEvent.scroll(rolagem);
+      altura = 1600;
+      cresceu();
+      expect(topo).toBe(200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('bug-chat-nao-abre-no-fim: levado até uma mensagem (já carregada ou numa janela antiga), o conteúdo crescer não volta ao fim', async () => {
+    const observadores: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          observadores.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      // 6 responde à 5 (já carregada); 2000 responde à 3 (antiga: abre uma janela que não chega ao fim).
+      const responde6: MensagemDto = { ...msg(6), resposta: { id: 5, autorId: 1, trecho: 'texto 5' } };
+      const responde2000: MensagemDto = { ...msg(2000), resposta: { id: 3, autorId: 1, trecho: 'texto 3' } };
+      const mensagensCanal = vi.fn(async (_c: number, _antes?: number, _ate?: number, janela?: { em?: number }): Promise<PaginaMensagens> =>
+        janela?.em === 3 ? { mensagens: [msg(2), msg(3), msg(4)], fim: true, fimDepois: false } : { mensagens: [msg(5), responde6, responde2000], fim: false },
+      );
+      const aoEnviar = vi.fn(async () => null);
+      render(
+        <MensagensCanal canal={canal} usuarios={[ana]} servidorUrl="http://s" api={{ mensagensCanal, enviarAnexo: vi.fn() }} aoEnviar={aoEnviar} {...extras} />,
+      );
+      const listaMsgs = await screen.findByRole('list', { name: 'Mensagens de #geral' });
+      await waitFor(() => expect(listaMsgs.textContent).toContain('texto 2000'));
+      const rolagem = listaMsgs.closest('.mensagens') as HTMLElement;
+      let altura = 1000;
+      let topo = 600;
+      Object.defineProperty(rolagem, 'scrollHeight', { configurable: true, get: () => altura });
+      Object.defineProperty(rolagem, 'clientHeight', { configurable: true, get: () => 400 });
+      Object.defineProperty(rolagem, 'scrollTop', { configurable: true, get: () => topo, set: (v: number) => (topo = Math.min(v, altura - 400)) });
+      const cresceu = () => act(() => observadores.forEach((cb) => cb([], {} as ResizeObserver)));
+
+      // (a) Já carregada: a rolagem suave começa perto do fim (o onScroll ainda vê "no fim") e uma prévia chega.
+      fireEvent.click(screen.getAllByRole('button', { name: /Ir até a mensagem/ })[0]!);
+      expect(document.querySelector('[data-mensagem-id="5"]')?.className).toContain('destacada');
+      topo = 590;
+      fireEvent.scroll(rolagem);
+      altura = 1300;
+      cresceu();
+      expect(topo).toBe(590);
+
+      // Enviou uma mensagem ainda durante o destaque: voltou ao fim e o que cresce depois o acompanha.
+      const campo = screen.getByLabelText('Mensagem para #geral');
+      fireEvent.change(campo, { target: { value: 'oi' } });
+      fireEvent.keyDown(campo, { key: 'Enter' });
+      await waitFor(() => expect(aoEnviar).toHaveBeenCalled());
+      await act(async () => {});
+      expect(document.querySelector('[data-mensagem-id="5"]')?.className).toContain('destacada');
+      altura = 1400;
+      cresceu();
+      expect(topo).toBe(1000);
+
+      // (b) Janela em volta de uma antiga: no fim dela (a página seguinte entrando), mesmo depois do destaque, fica.
+      fireEvent.click(screen.getAllByRole('button', { name: /Ir até a mensagem/ })[1]!);
+      await waitFor(() => expect(document.querySelector('[data-mensagem-id="3"]')?.className).toContain('destacada'));
+      await waitFor(() => expect(document.querySelector('[data-mensagem-id="3"]')?.className).not.toContain('destacada'), { timeout: 3000 });
+      topo = 890;
+      fireEvent.scroll(rolagem);
+      altura = 1600;
+      cresceu();
+      expect(topo).toBe(890);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('CA-11: original já carregada: rola e destaca sem chamar o servidor', async () => {
     const resposta: MensagemDto = { ...msg(6), resposta: { id: 5, autorId: 1, trecho: 'texto 5' } };
     const mensagensCanal = vi.fn(async (): Promise<PaginaMensagens> => ({ mensagens: [msg(5), resposta], fim: true }));

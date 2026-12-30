@@ -146,6 +146,7 @@ export function Conversa({
   const ultimoSinal = useRef(0);
   const lista = useRef<HTMLDivElement>(null);
   const topo = useRef<HTMLDivElement>(null);
+  const conteudo = useRef<HTMLOListElement>(null);
   /** Fim da lista quando o histórico não vai até a mais nova (janela): chegar nele carrega as seguintes. */
   const fundo = useRef<HTMLDivElement>(null);
   /** Altura antes de pôr mensagens antigas no topo, para manter a posição de leitura. */
@@ -156,6 +157,8 @@ export function Conversa({
   /** Ir até a original (RF-7): a mensagem destacada por 2 s, a que espera a página chegar e o aviso de "antiga demais". */
   const [destacada, setDestacada] = useState<number | null>(null);
   const irDepois = useRef<number | null>(null);
+  /** Levando a pessoa até uma mensagem (enquanto dura o destaque): o conteúdo crescer não a puxa de volta ao fim. */
+  const levandoAte = useRef(false);
   const irQuandoCarregar = useRef<number | null>(null);
   const tempoAviso = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tempoDestaque = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -307,6 +310,24 @@ export function Conversa({
     if (irDepois.current !== null && rolarAte(irDepois.current)) irDepois.current = null;
   }, [mensagens]);
 
+  // bug-chat-nao-abre-no-fim: o que cresce depois da rolagem (prévia de link buscada depois, imagem carregando, reações)
+  // e a caixa que encolhe empurram o fim para fora da tela. Quem estava no fim continua nele; quem subiu fica onde está.
+  // Não vale enquanto leva a pessoa até uma mensagem (a rolagem suave começa perto do fim) nem numa janela antiga (o fim
+  // da lista não é o fim da conversa, e a página seguinte entrando lá não pode puxar para baixo).
+  useEffect(() => {
+    const el = lista.current;
+    const ol = conteudo.current;
+    if (!el || !ol || typeof ResizeObserver === 'undefined') return;
+    const obs = new ResizeObserver(() => {
+      if (!estavaNoFim.current || levandoAte.current || irDepois.current !== null) return;
+      if (useLoja.getState().historicos[chave]?.noFim === false) return;
+      el.scrollTop = el.scrollHeight;
+    });
+    obs.observe(ol);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [chave, useLoja]);
+
   /** Rola até a mensagem (no meio da lista), destaca por 2 s e põe o foco nela. Falso se ela não está carregada. */
   function rolarAte(id: number): boolean {
     const alvo = lista.current?.querySelector<HTMLElement>(`[data-mensagem-id="${id}"]`);
@@ -319,8 +340,12 @@ export function Conversa({
     alvo.addEventListener('blur', () => alvo.removeAttribute('tabindex'), { once: true });
     alvo.focus({ preventScroll: true });
     setDestacada(id);
+    levandoAte.current = true;
     clearTimeout(tempoDestaque.current);
-    tempoDestaque.current = setTimeout(() => setDestacada(null), 2000);
+    tempoDestaque.current = setTimeout(() => {
+      setDestacada(null);
+      levandoAte.current = false;
+    }, 2000);
     return true;
   }
 
@@ -370,9 +395,15 @@ export function Conversa({
       .catch((e: unknown) => falharCarga(chave, e instanceof ErroApiCliente ? e.message : 'Não foi possível carregar as mensagens.', geracao));
   }, [carregarPagina, chave, useLoja]);
 
+  /** A pessoa voltou ao fim (enviou, ou "Ir para as mais recentes"): segue o fim de novo, mesmo durante um destaque. */
+  function voltarAoFim() {
+    estavaNoFim.current = true;
+    levandoAte.current = false;
+  }
+
   /** "Ir para as mais recentes": recarrega do fim (o histórico da janela é descartado). */
   function irParaRecentes() {
-    estavaNoFim.current = true;
+    voltarAoFim();
     useLoja.getState().descartarHistorico(chave);
   }
 
@@ -468,7 +499,7 @@ export function Conversa({
       setPendentes((lista) => lista.filter((p) => !enviados.has(p.chave)));
       ativos.current = Math.max(0, ativos.current - enviados.size);
       ultimoSinal.current = 0;
-      estavaNoFim.current = true;
+      voltarAoFim();
       // Enviou longe do fim (janela): volta para as mais recentes, onde a mensagem aparece.
       if (useLoja.getState().historicos[chave]?.noFim === false) irParaRecentes();
     }
@@ -496,7 +527,7 @@ export function Conversa({
     setRespondendoA((atual) => (atual === resposta ? null : atual));
     setTexto((atual) => (atual === textoEnviado ? '' : atual));
     ultimoSinal.current = 0;
-    estavaNoFim.current = true;
+    voltarAoFim();
     if (useLoja.getState().historicos[chave]?.noFim === false) irParaRecentes();
   }
 
@@ -636,7 +667,7 @@ export function Conversa({
             )}
           </div>
         )}
-        <ol className="lista-mensagens" aria-label={conversa.rotuloLista} aria-busy={historico?.carregando ?? true}>
+        <ol ref={conteudo} className="lista-mensagens" aria-label={conversa.rotuloLista} aria-busy={historico?.carregando ?? true}>
           {mensagens?.map((m) => (
             <ItemMensagem
               key={m.id}
