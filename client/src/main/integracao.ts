@@ -11,6 +11,11 @@ export const ID_APP = 'com.tofalany.app';
  */
 const ARQUIVO_DESKTOP = 'tofalany.desktop';
 const ARQUIVO_DESKTOP_ANTIGO = 'tofalany-appimage.desktop';
+/**
+ * bug-nome-electron-no-windows: o .exe da 0.1.x saiu com o nome padrão ("Electron"), e o Electron cria sozinho, na
+ * primeira notificação, um atalho no menu Iniciar com o nome do .exe. As atualizações não apagam esse atalho.
+ */
+const ATALHO_WINDOWS_ANTIGO = 'Electron.lnk';
 /** Tamanhos do ícone no tema hicolor: o painel escolhe o certo para o tamanho e a posição dele. */
 export const TAMANHOS_ICONE = [16, 22, 24, 32, 48, 64, 96, 128, 256, 512] as const;
 
@@ -49,7 +54,8 @@ const executarPadrao: Executar = (comando, argumentos) => {
 
 /**
  * Integração com o sistema, só no app empacotado:
- * - Windows: o AppUserModelId faz as notificações aparecerem (e o clique voltar ao app) — pendência da T13;
+ * - Windows: o AppUserModelId faz as notificações aparecerem (e o clique voltar ao app) — pendência da T13; e some o
+ *   Electron.lnk que a 0.1.x deixou no menu Iniciar (bug-nome-electron-no-windows);
  * - AppImage: o .deb e o .exe registram o link tofalany:// na instalação; o AppImage não instala nada, então
  *   registra o próprio atalho na primeira execução (e de novo se o arquivo mudou de lugar). Com o .deb também
  *   instalado, o último AppImage aberto fica com o link.
@@ -65,9 +71,16 @@ export function integrarSistema(opcoes: {
   /** PNG do ícone do app num tamanho (lado em pixels); null se não der para gerar. */
   icone?: (tamanho: number) => Buffer | null;
   executar?: Executar;
+  /** Windows: pasta Programas do menu Iniciar do usuário, o .exe em execução e a leitura de um atalho. */
+  pastaProgramas?: string;
+  exe?: string;
+  lerAtalho?: (caminho: string) => { target: string; appUserModelId?: string };
 }) {
   if (!opcoes.empacotado) return;
-  if (opcoes.plataforma === 'win32') opcoes.definirId(ID_APP);
+  if (opcoes.plataforma === 'win32') {
+    opcoes.definirId(ID_APP);
+    if (opcoes.pastaProgramas && opcoes.exe && opcoes.lerAtalho) removerAtalhoAntigo(opcoes.pastaProgramas, opcoes.exe, opcoes.lerAtalho);
+  }
   if (opcoes.plataforma !== 'linux' || !opcoes.appImage) return;
   const pasta = opcoes.pasta ?? join(homedir(), '.local', 'share', 'applications');
   const executar = opcoes.executar ?? executarPadrao;
@@ -91,6 +104,18 @@ export function integrarSistema(opcoes: {
     executar('update-desktop-database', [pasta]);
   } catch (erro) {
     console.warn('Não foi possível registrar o atalho do AppImage:', erro);
+  }
+}
+
+/** Apaga o Electron.lnk do menu Iniciar só se ele for deste app (nosso AUMID ou o nosso .exe); de outro app, fica. */
+function removerAtalhoAntigo(pasta: string, exe: string, lerAtalho: (caminho: string) => { target: string; appUserModelId?: string }) {
+  const atalho = join(pasta, ATALHO_WINDOWS_ANTIGO);
+  if (!existsSync(atalho)) return;
+  try {
+    const { target, appUserModelId } = lerAtalho(atalho);
+    if (appUserModelId === ID_APP || target.toLowerCase() === exe.toLowerCase()) rmSync(atalho, { force: true });
+  } catch (erro) {
+    console.warn('Não foi possível conferir o atalho antigo do menu Iniciar:', erro);
   }
 }
 
