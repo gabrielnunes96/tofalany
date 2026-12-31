@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda afk-assistindo-transmissao: CA-1 e CA-4 de ponta a ponta.</p>
+<h3>Padrão</h3>
+<p>E2E de AFK (<code>voz.spec.ts</code>, mover-e-afk: <code>ocioso</code> + <code>__adiantarRelogioAfk</code>) e de transmissão (pulado no modo isolado; roda com <code>npm run test:e2e:desktop</code>).</p>
+
+<h3>Implementação (30/12/2026, commit 5d3aad9)</h3>
+<ul>
+  <li><b>Teste:</b> <code>client/e2e/voz.spec.ts</code> "afk-assistindo-transmissao CA-1, CA-4": o dono transmite, a ana assiste, fica parada com o relógio da AFK adiantado e continua no Papo depois de uma conferência; fecha a transmissão e vai para a AFK com o aviso.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>Sem unitários novos (cobertos na T1). Suíte: 1302 testes passando.</p>
+
+<h3>Validação (Linux, 30/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run test:e2e:desktop -w client -- -g "afk-assistindo"</td><td>OK</td><td>passou (36,7 s)</td></tr>
+  <tr><td>O mesmo sem a regra da T1</td><td>Falha esperada</td><td>a ana vai para a AFK assistindo (falha no CA-1)</td></tr>
+  <tr><td>build, npm test, lint, npm run test:e2e</td><td>OK</td><td>1302 testes; E2E 65 passaram, 5 pulos (o novo, pulado no modo isolado)</td></tr>
+</table>

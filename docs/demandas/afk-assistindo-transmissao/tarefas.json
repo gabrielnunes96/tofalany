@@ -36,9 +36,9 @@
         "CA-4"
       ],
       "validacao": "npm run test:e2e verde, com o teste novo passando; prints de demandas antigas descartados antes do commit.",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "5d3aad9"
     },
     {
       "id": "T3",
