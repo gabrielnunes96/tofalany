@@ -9,6 +9,14 @@ export interface NotasVersao {
 }
 
 export const NOVIDADES: Record<string, NotasVersao> = {
+  '0.26.0': {
+    itens: [
+      { titulo: 'Assistindo não é AFK', texto: 'quem está assistindo à transmissão de alguém continua na chamada, mesmo mutado e sem mexer no computador. Sugestão do Shawdon.' },
+      { titulo: 'O chat abre na última mensagem', texto: 'ao abrir uma conversa, o chat vai direto para a mensagem mais recente, mesmo com prévias de link e imagens ainda carregando. Bug relatado pelo Shawdon.' },
+      { titulo: 'Nome certo no Windows', texto: 'quem instalou uma das primeiras versões achava um "Electron" na busca do menu Iniciar. Esse atalho antigo agora some sozinho (a busca do Windows pode levar um tempo para esquecer). Bug relatado pelo TIOwilsu.' },
+      { titulo: 'Valeu, pessoal', texto: 'tudo isso veio de "Relatar bug ou sugerir", no menu da engrenagem. Continuem mandando.' },
+    ],
+  },
   '0.25.1': {
     itens: [{ titulo: 'Administradores também relatam', texto: 'quem é administrador agora manda bugs e sugestões como todo mundo. Só o dono do servidor decide.' }],
   },
