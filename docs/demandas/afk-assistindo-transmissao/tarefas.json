@@ -18,9 +18,9 @@
         "CA-6"
       ],
       "validacao": "afk.test.ts: assistindo não vai (inclusive 60 min parado); deixando de assistir com o tempo passado vai; minha transmissão, outra sala, só câmera, sem espectadores (servidor antigo), sem voz ou sem euId: não conta como assistindo; casos antigos seguem verdes. build, npm test e lint verdes.",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "79d6d68"
     },
     {
       "id": "T2",

@@ -3,7 +3,7 @@
 <h3>Padrão</h3>
 <p>Mesma regra de câmera e transmissão própria em <code>deveIrParaAfk</code> (mover-e-afk RN-8); função pura testada em <code>afk.test.ts</code>.</p>
 
-<h3>Implementação (30/12/2026, commit {hash})</h3>
+<h3>Implementação (30/12/2026, commit 79d6d68)</h3>
 <ul>
   <li><b>Contrato:</b> <code>deveIrParaAfk</code> ganha <code>assistindo: boolean</code>; nova <code>assistindoTransmissao(transmissoes, minhaVoz, euId)</code> em <code>client/src/renderer/estado/afk.ts</code>.</li>
   <li><b>Assistindo:</b> transmissão de outra pessoa, na minha sala, com eu em <code>espectadores</code> (lista do servidor). Câmeras não contam; servidor antigo sem a lista, também não.</li>
