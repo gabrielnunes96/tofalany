@@ -1,0 +1,61 @@
+{
+  "demanda": "afk-assistindo-transmissao",
+  "titulo": "Não ir para a AFK enquanto assiste uma transmissão",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Quem assiste uma transmissão não vai para a AFK",
+      "descricao": "Em client/src/renderer/estado/afk.ts, criar a função pura assistindoTransmissao(transmissoes, minhaVoz, euId): transmissão de outra pessoa, na minha sala, com eu em espectadores. deveIrParaAfk ganha o campo assistindo e devolve false com ele, como com camera e tela. A vigia em TelaPrincipal.tsx (~1785) passa assistindo lido de useLoja.getState().transmissoes e eu.id. Testes unitários em afk.test.ts.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [],
+      "criterios": [
+        "CA-1",
+        "CA-3",
+        "CA-4",
+        "CA-5",
+        "CA-6"
+      ],
+      "validacao": "afk.test.ts: assistindo não vai (inclusive 60 min parado); deixando de assistir com o tempo passado vai; minha transmissão, outra sala, só câmera, sem espectadores (servidor antigo), sem voz ou sem euId: não conta como assistindo; casos antigos seguem verdes. build, npm test e lint verdes.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "79d6d68"
+    },
+    {
+      "id": "T2",
+      "titulo": "E2E: assistindo fica na sala; fechou a transmissão, vai para a AFK",
+      "descricao": "Em client/e2e/voz.spec.ts, no padrão do teste de AFK (ocioso + __adiantarRelogioAfk, :212-290) e do assistir (:960-1000): o dono transmite, ana assiste, fica ociosa com o relógio adiantado e continua na sala; ana fecha a transmissão e vai para a AFK na conferência seguinte.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-4"
+      ],
+      "validacao": "npm run test:e2e verde, com o teste novo passando; prints de demandas antigas descartados antes do commit.",
+      "estado": "feito",
+      "wi": null,
+      "commit": "5d3aad9"
+    },
+    {
+      "id": "T3",
+      "titulo": "Validação manual com o grupo",
+      "descricao": "Com o app novo no Windows e a AFK ligada com 5 min: assistir à transmissão de alguém, mutado e sem mexer, com o app minimizado, por mais de 5 min; depois fechar a transmissão e esperar ir para a AFK.",
+      "repo": ".",
+      "stack": "front",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-2"
+      ],
+      "validacao": "checklist humano: minimizado e assistindo, continua na sala depois de 5 min; fechando a transmissão, vai para a AFK com o aviso.",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    }
+  ]
+}

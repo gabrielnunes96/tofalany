@@ -1,0 +1,21 @@
+<h3>Origem</h3>
+<p>Demanda afk-assistindo-transmissao (melhoria #3, Shawdon): CA-1, CA-3, CA-4, CA-5, CA-6.</p>
+<h3>Padrão</h3>
+<p>Mesma regra de câmera e transmissão própria em <code>deveIrParaAfk</code> (mover-e-afk RN-8); função pura testada em <code>afk.test.ts</code>.</p>
+
+<h3>Implementação (30/12/2026, commit 79d6d68)</h3>
+<ul>
+  <li><b>Contrato:</b> <code>deveIrParaAfk</code> ganha <code>assistindo: boolean</code>; nova <code>assistindoTransmissao(transmissoes, minhaVoz, euId)</code> em <code>client/src/renderer/estado/afk.ts</code>.</li>
+  <li><b>Assistindo:</b> transmissão de outra pessoa, na minha sala, com eu em <code>espectadores</code> (lista do servidor). Câmeras não contam; servidor antigo sem a lista, também não.</li>
+  <li><b>Vigia:</b> <code>TelaPrincipal.tsx</code> passa <code>assistindo</code> lido da loja a cada conferência (15 s). Servidor sem mudança.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>afk.test.ts</code>: assistindo não vai (até 60 min); deixando de assistir com o tempo passado vai; minha transmissão, outra sala, sem espectadores, fora da voz e sem eu: não conta. Suíte: 1302 testes passando.</p>
+
+<h3>Validação (Linux, 30/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>npm run build, npm test, npm run lint</td><td>OK</td><td>1302 testes</td></tr>
+  <tr><td>npm run test:e2e</td><td>OK</td><td>65 passaram, 4 pulos condicionais; mover-e-afk (AFK por inatividade, CA-6) verde</td></tr>
+</table>

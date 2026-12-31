@@ -1,8 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { controlesAoTrocar, deveIrParaAfk } from './afk';
+import type { TransmissaoDto } from '@tofalando/shared';
+import { assistindoTransmissao, controlesAoTrocar, deveIrParaAfk } from './afk';
 
 const agora = 1_000_000_000;
-const base = { afk: { canalId: 9, minutos: 15 }, minhaVoz: 3, ociosoSegundos: 15 * 60, ultimaFalaMs: agora - 15 * 60_000, agora, camera: false, tela: false };
+const base = { afk: { canalId: 9, minutos: 15 }, minhaVoz: 3, ociosoSegundos: 15 * 60, ultimaFalaMs: agora - 15 * 60_000, agora, camera: false, tela: false, assistindo: false };
+
+describe('afk-assistindo-transmissao: quem assiste uma transmissão não vai para a AFK', () => {
+  it('CA-1/CA-3: assistindo, parado e calado pelo tempo (até 60 min) não vai', () => {
+    expect(deveIrParaAfk({ ...base, assistindo: true })).toBe(false);
+    expect(deveIrParaAfk({ ...base, assistindo: true, ociosoSegundos: 60 * 60, ultimaFalaMs: agora - 60 * 60_000 })).toBe(false);
+  });
+  it('CA-4/CA-6: deixou de assistir (ou não assiste) com o tempo já passado: vai, sem zerar a contagem', () => {
+    expect(deveIrParaAfk({ ...base, assistindo: false, ociosoSegundos: 60 * 60, ultimaFalaMs: agora - 60 * 60_000 })).toBe(true);
+  });
+
+  const euId = 2;
+  const transmissao = (t: Partial<TransmissaoDto>): TransmissaoDto => ({ canalVozId: 3, usuarioId: 7, qualidade: '720p30', espectadores: [euId], ...t });
+  it('RN-2: transmissão de outra pessoa, na minha sala, comigo entre os espectadores', () => {
+    expect(assistindoTransmissao([transmissao({})], 3, euId)).toBe(true);
+    expect(assistindoTransmissao([transmissao({ usuarioId: 8, espectadores: [] }), transmissao({})], 3, euId)).toBe(true);
+  });
+  it('CA-5/RN-3: sem transmissão de tela (câmeras não têm espectadores) ou sem eu na lista: não assiste', () => {
+    expect(assistindoTransmissao([], 3, euId)).toBe(false);
+    expect(assistindoTransmissao([transmissao({ espectadores: [9] })], 3, euId)).toBe(false);
+  });
+  it('bordas: minha própria transmissão, outra sala, servidor antigo, fora da voz ou sem saber quem sou: não assiste', () => {
+    expect(assistindoTransmissao([transmissao({ usuarioId: euId })], 3, euId)).toBe(false);
+    expect(assistindoTransmissao([transmissao({ canalVozId: 4 })], 3, euId)).toBe(false);
+    expect(assistindoTransmissao([transmissao({ espectadores: undefined })], 3, euId)).toBe(false);
+    expect(assistindoTransmissao([transmissao({})], null, euId)).toBe(false);
+    expect(assistindoTransmissao([transmissao({})], 3, undefined)).toBe(false);
+  });
+});
 
 describe('deveIrParaAfk (mover-e-afk RN-7, RN-8)', () => {
   it('CA-9: parado e calado pelo tempo escolhido vai (sozinho também, D-3)', () => {

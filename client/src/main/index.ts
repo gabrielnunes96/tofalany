@@ -34,6 +34,9 @@ integrarSistema({
   plataforma: process.platform,
   appImage: process.env.APPIMAGE,
   definirId: (id) => app.setAppUserModelId(id),
+  pastaProgramas: process.platform === 'win32' ? join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs') : undefined,
+  exe: process.execPath,
+  lerAtalho: (caminho) => shell.readShortcutLink(caminho),
   icone: (tamanho) => {
     const imagem = nativeImage.createFromPath(caminhoIcone());
     return imagem.isEmpty() ? null : imagem.resize({ width: tamanho, height: tamanho, quality: 'best' }).toPNG();

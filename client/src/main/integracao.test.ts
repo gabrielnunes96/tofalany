@@ -35,6 +35,45 @@ describe('integração com o sistema (T24)', () => {
     expect(definirId).toHaveBeenCalledWith(ID_APP);
   });
 
+  it('bug-nome-electron-no-windows: apaga o Electron.lnk antigo do menu Iniciar só se ele for do ToFalany', () => {
+    const pasta = mkdtempSync(join(tmpdir(), 'tofalany-programas-'));
+    pastas.push(pasta);
+    const atalho = join(pasta, 'Electron.lnk');
+    const exe = 'C:\\Users\\wil\\AppData\\Local\\Programs\\ToFalany\\ToFalany.exe';
+    const base = { empacotado: true, plataforma: 'win32' as const, definirId: vi.fn(), pastaProgramas: pasta, exe };
+    const deOutroApp = { target: 'C:\\Programas\\OutroApp\\OutroApp.exe', appUserModelId: 'com.outro.app' };
+
+    // Atalho de outro app Electron: fica.
+    writeFileSync(atalho, 'lnk');
+    integrarSistema({ ...base, lerAtalho: () => deOutroApp });
+    expect(existsSync(atalho)).toBe(true);
+
+    // Criado pela 0.1.x (o .exe se chamava "Electron"), com o nosso AUMID: some.
+    integrarSistema({ ...base, lerAtalho: () => ({ target: 'C:\\caminho\\antigo\\ToFalany.exe', appUserModelId: ID_APP }) });
+    expect(existsSync(atalho)).toBe(false);
+
+    // Sem AUMID, mas apontando para o nosso .exe (maiúsculas não importam no Windows): some.
+    writeFileSync(atalho, 'lnk');
+    integrarSistema({ ...base, lerAtalho: () => ({ target: exe.toUpperCase() }) });
+    expect(existsSync(atalho)).toBe(false);
+
+    // Atalho ilegível não derruba o app e não é apagado; sem atalho, nem tenta ler.
+    writeFileSync(atalho, 'lnk');
+    expect(() =>
+      integrarSistema({
+        ...base,
+        lerAtalho: () => {
+          throw new Error('ilegível');
+        },
+      }),
+    ).not.toThrow();
+    expect(existsSync(atalho)).toBe(true);
+    rmSync(atalho);
+    const lerAtalho = vi.fn(() => deOutroApp);
+    integrarSistema({ ...base, lerAtalho });
+    expect(lerAtalho).not.toHaveBeenCalled();
+  });
+
   it('AppImage grava o atalho e registra o link uma vez; de novo só se mudou de lugar', () => {
     const pasta = mkdtempSync(join(tmpdir(), 'tofalany-desktop-'));
     pastas.push(pasta);
