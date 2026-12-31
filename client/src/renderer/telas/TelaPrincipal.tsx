@@ -71,7 +71,7 @@ import { AvisoRoubo, IndicadoresPontos, textoRoubado } from '../componentes/Indi
 import { PainelFixadas } from '../componentes/PainelFixadas';
 import { criarFiltroRepeticao, deveTocar, somAoAbrir, somAoFechar, sonsAoMudarEspectadores, type SomTransmissao } from '../estado/sons-transmissao';
 import { useModoCameras, voltarCamerasAoLugar } from '../servicos/modo-cameras';
-import { controlesAoTrocar, deveIrParaAfk, INTERVALO_VIGIA_AFK_MS, relogioAfk } from '../estado/afk';
+import { assistindoTransmissao, controlesAoTrocar, deveIrParaAfk, INTERVALO_VIGIA_AFK_MS, relogioAfk } from '../estado/afk';
 import { AVISO_CHAMADO_MS, chamavel, deveTocarChamado, textoFimChamado, tocarRepetido } from '../estado/chamar';
 import { PainelBusca } from '../componentes/PainelBusca';
 import { criarKlipy } from '../servicos/gif';
@@ -1774,6 +1774,7 @@ function TelaDoServidor({
 
   /** RF-13: entra no canal de voz (sai do anterior, se houver). */
   // mover-e-afk (RF-5): a cada 15 s, quem está numa sala sem falar e sem mexer pelo tempo da AFK vai para ela.
+  // afk-assistindo-transmissao: quem está assistindo à transmissão de alguém fica (como com câmera ou transmitindo).
   const afkAtual = useLoja((s) => s.afk);
   useEffect(() => {
     if (!afkAtual || minhaVoz === null || minhaVoz === afkAtual.canalId) return;
@@ -1781,7 +1782,7 @@ function TelaDoServidor({
     const t = setInterval(() => {
       void (async () => {
         const ocioso = (await ponte().presenca.ociosoSegundos?.().catch(() => 0)) ?? 0;
-        const afk = useLoja.getState().afk;
+        const { afk, transmissoes, eu } = useLoja.getState();
         const ir = deveIrParaAfk({
           afk,
           minhaVoz: minhaVozRef.current,
@@ -1790,6 +1791,7 @@ function TelaDoServidor({
           agora: Date.now() + relogioAfk.adiantarMs,
           camera: controlesRef.current.camera,
           tela: !!salaVozRef.current?.transmitindoTela(),
+          assistindo: assistindoTransmissao(transmissoes, minhaVozRef.current, eu?.id),
         });
         if (!ir || !afk || entrandoRef.current !== null) return;
         await entrarVoz(afk.canalId, 'afk');

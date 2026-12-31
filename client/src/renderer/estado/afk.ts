@@ -1,7 +1,9 @@
+import type { TransmissaoDto } from '@tofalando/shared';
+
 /**
  * mover-e-afk (RN-7, RN-8): vai para a sala de AFK quem está numa sala de voz (que não é a de AFK) há o tempo escolhido
- * sem falar e sem mexer no teclado e no mouse, a não ser que esteja com a câmera ligada ou transmitindo a tela.
- * Sozinho na sala também vai (D-3).
+ * sem falar e sem mexer no teclado e no mouse, a não ser que esteja com a câmera ligada, transmitindo a tela ou
+ * assistindo à transmissão de alguém (afk-assistindo-transmissao, RN-1). Sozinho na sala também vai (D-3).
  */
 export function deveIrParaAfk(e: {
   afk: { canalId: number; minutos: number } | null;
@@ -11,11 +13,22 @@ export function deveIrParaAfk(e: {
   agora: number;
   camera: boolean;
   tela: boolean;
+  assistindo: boolean;
 }): boolean {
   if (!e.afk || e.minhaVoz === null || e.minhaVoz === e.afk.canalId) return false;
-  if (e.camera || e.tela) return false;
+  if (e.camera || e.tela || e.assistindo) return false;
   const limiteS = e.afk.minutos * 60;
   return e.ociosoSegundos >= limiteS && (e.agora - e.ultimaFalaMs) / 1000 >= limiteS;
+}
+
+/**
+ * afk-assistindo-transmissao (RN-2, RN-3): estou assistindo quando a transmissão de tela de outra pessoa, na minha sala,
+ * me tem entre os espectadores (a lista que o servidor mantém e os outros veem). Câmeras não têm espectadores, então não
+ * contam; servidor antigo, sem a lista, também não.
+ */
+export function assistindoTransmissao(transmissoes: readonly TransmissaoDto[], minhaVoz: number | null, euId: number | undefined): boolean {
+  if (minhaVoz === null || euId === undefined) return false;
+  return transmissoes.some((t) => t.canalVozId === minhaVoz && t.usuarioId !== euId && !!t.espectadores?.includes(euId));
 }
 
 /**
