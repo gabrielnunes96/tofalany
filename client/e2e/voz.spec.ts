@@ -287,6 +287,54 @@ test('mover-e-afk CA-2, CA-3, CA-6, CA-9, CA-12: mover pelo menu e arrastando, d
   await ana.app.close();
 });
 
+test('afk-assistindo-transmissao CA-1, CA-4: assistindo à transmissão fica na sala; fechou, vai para a AFK', async () => {
+  test.skip(!!globalThis.process['env'].TOFALANDO_E2E_ISOLADO, 'captura de tela: rode com npm run test:e2e:desktop');
+  test.setTimeout(150_000);
+  const dono = await entrar('dono', true);
+  for (const nome of ['Papo', 'Descanso']) {
+    await dono.janela.getByRole('button', { name: 'Criar canal de voz' }).click();
+    await dono.janela.getByLabel('Nome do novo canal de voz').fill(nome);
+    await dono.janela.getByRole('button', { name: 'Criar', exact: true }).click();
+    await expect(dono.janela.getByRole('button', { name: `Entrar no canal de voz ${nome}` })).toBeVisible();
+  }
+  // AFK de 5 min no Descanso; a ana entra depois e já recebe no "olá".
+  servidor.banco
+    .prepare("UPDATE comunidades SET afk_canal_id = (SELECT id FROM canais WHERE nome = 'Descanso'), afk_minutos = 5 WHERE id = (SELECT comunidade_id FROM canais WHERE nome = 'Descanso')")
+    .run();
+  await servidor.inject({ method: 'POST', url: '/api/auth/cadastro', payload: { convite: CONVITE, usuario: 'ana', senha: 'Senha-forte-1' } });
+  const ana = await entrar('ana', false);
+  for (const p of [dono, ana]) {
+    await p.janela.getByRole('button', { name: 'Entrar no canal de voz Papo' }).click();
+    await expect(p.janela.getByRole('region', { name: 'Conexão de voz' })).toContainText('Voz conectada', { timeout: 15_000 });
+  }
+
+  // O dono transmite e a ana assiste.
+  await dono.janela.getByRole('button', { name: 'Transmitir tela', exact: true }).click();
+  const seletor = dono.janela.getByRole('dialog', { name: 'Transmitir tela' });
+  await expect(seletor.getByRole('region', { name: 'Telas' }).getByRole('button').first()).toBeVisible({ timeout: 15_000 });
+  await seletor.getByRole('region', { name: 'Telas' }).getByRole('button').first().click();
+  await expect(dono.janela.getByRole('region', { name: 'Sua transmissão' })).toBeVisible({ timeout: 15_000 });
+  const aviso = ana.janela.getByRole('region', { name: 'Transmissão de dono' });
+  await expect(aviso.getByRole('button', { name: 'Assistir' })).toBeEnabled({ timeout: 15_000 });
+  await aviso.getByRole('button', { name: 'Assistir' }).click();
+  await expect(ana.janela.getByLabel('Tela de dono')).toBeVisible({ timeout: 15_000 });
+
+  // CA-1: parada e calada pelo tempo da AFK (simulado), assistindo: passa mais de uma conferência (15 s) e fica no Papo.
+  await ocioso(ana.app, 400);
+  await ana.janela.evaluate(() => (window as unknown as { __adiantarRelogioAfk: (ms: number) => void }).__adiantarRelogioAfk(10 * 60_000));
+  await ana.janela.waitForTimeout(20_000);
+  await expect(ana.janela.getByRole('button', { name: 'Papo, você está aqui' })).toBeVisible();
+
+  // CA-4: fechou a transmissão: vai para a AFK na conferência seguinte, com o aviso de sempre.
+  await ana.janela.getByRole('region', { name: 'Transmissão de dono' }).getByRole('button', { name: 'Fechar' }).first().click();
+  await expect(ana.janela.getByRole('button', { name: 'Descanso, você está aqui' })).toBeVisible({ timeout: 30_000 });
+  await expect(ana.janela.getByText('Você foi para a sala de AFK por inatividade.')).toBeVisible();
+
+  await ocioso(ana.app, undefined);
+  await dono.app.close();
+  await ana.app.close();
+});
+
 test('celular CA-14: quem está na voz chama alguém pelo menu da pessoa; ela entra pelo aviso', async () => {
   test.setTimeout(90_000);
   const dono = await entrar('dono', true);
